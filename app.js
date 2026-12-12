@@ -1,6 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const cfg = CAKE_CONFIG;
+  const IS_MOBILE = innerWidth < 768;
 
   $("introTitle").textContent = cfg.introTitle;
   $("cakeTitle").textContent = cfg.cakeTitle;
@@ -10,9 +11,12 @@
   // ================= 1. BẦU TRỜI SAO + BOKEH + PHÁO GIẤY + VỆT DĨA CẮT BÁNH =================
   const canvas = $("skyCanvas"), ctx = canvas.getContext("2d");
   let W = (canvas.width = innerWidth), H = (canvas.height = innerHeight);
-  addEventListener("resize", () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; });
+  addEventListener("resize", () => {
+    W = canvas.width = innerWidth;
+    H = canvas.height = innerHeight;
+  }, { passive: true });
 
-  const stars = Array.from({ length: 100 }, () => ({
+  const stars = Array.from({ length: IS_MOBILE ? 55 : 100 }, () => ({
     x: Math.random() * W,
     y: Math.random() * H,
     r: 0.6 + Math.random() * 1.8,
@@ -20,7 +24,7 @@
     speed: 0.015 + Math.random() * 0.025
   }));
 
-  const bokeh = Array.from({ length: 16 }, (_, i) => ({
+  const bokeh = Array.from({ length: IS_MOBILE ? 10 : 16 }, (_, i) => ({
     x: Math.random() * W,
     y: Math.random() * H,
     r: 20 + Math.random() * 34,
@@ -32,9 +36,14 @@
   let sliceTrail = [];
   let isRomanticLit = false;
 
+  function isAnyModalOpen() {
+    return $("photoModal").classList.contains("open") || $("letterModal").classList.contains("open");
+  }
+
   function launchConfetti(count = 120) {
+    const actualCount = IS_MOBILE ? Math.min(count, 85) : count;
     const colors = ["#ffd67c", "#ff8fab", "#ffffff", "#ffc2d1", "#ffe5b4"];
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < actualCount; i++) {
       confetti.push({
         x: W * 0.5 + (Math.random() - 0.5) * 180,
         y: H * 0.44,
@@ -51,58 +60,69 @@
   }
 
   function renderSky() {
-    ctx.clearRect(0, 0, W, H);
-    stars.forEach((s) => {
-      s.phase += s.speed;
-      const a = 0.25 + 0.65 * Math.abs(Math.sin(s.phase));
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, 6.28);
-      ctx.fillStyle = `rgba(255, 245, 228, ${a})`;
-      ctx.fill();
-    });
-
-    if (isRomanticLit) {
-      bokeh.forEach((b) => {
-        b.y += b.vy;
-        if (b.y < -60) { b.y = H + 60; b.x = Math.random() * W; }
+    if (!document.hidden && !isAnyModalOpen()) {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        s.phase += s.speed;
+        const a = 0.25 + 0.65 * Math.abs(Math.sin(s.phase));
         ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0, 6.28);
-        ctx.fillStyle = b.color;
+        ctx.arc(s.x, s.y, s.r, 0, 6.28);
+        ctx.fillStyle = `rgba(255, 245, 228, ${a.toFixed(2)})`;
         ctx.fill();
-      });
+      }
+
+      if (isRomanticLit) {
+        for (let i = 0; i < bokeh.length; i++) {
+          const b = bokeh[i];
+          b.y += b.vy;
+          if (b.y < -60) { b.y = H + 60; b.x = Math.random() * W; }
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, 6.28);
+          ctx.fillStyle = b.color;
+          ctx.fill();
+        }
+      }
+
+      if (confetti.length > 0) {
+        confetti = confetti.filter((p) => {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.009;
+          if (p.life <= 0 || p.y > H + 20) return false;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.min(1, p.life * 1.4);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+          return true;
+        });
+      }
+
+      if (sliceTrail.length > 0) {
+        // Thay shadowBlur bằng quầng sáng kép nhẹ hơn 10 lần trên iPhone
+        sliceTrail = sliceTrail.filter((t) => {
+          t.life -= 0.05;
+          if (t.life <= 0) return false;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 9 * t.life, 0, 6.28);
+          ctx.fillStyle = `rgba(255, 214, 124, ${(t.life * 0.28).toFixed(2)})`;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 4 * t.life, 0, 6.28);
+          ctx.fillStyle = `rgba(255, 242, 195, ${t.life.toFixed(2)})`;
+          ctx.fill();
+          return true;
+        });
+      }
     }
-
-    confetti = confetti.filter((p) => {
-      p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.008;
-      if (p.life <= 0 || p.y > H + 20) return false;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.globalAlpha = Math.min(1, p.life * 1.4);
-      ctx.fillStyle = p.c;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.restore();
-      return true;
-    });
-
-    sliceTrail = sliceTrail.filter((t) => {
-      t.life -= 0.045;
-      if (t.life <= 0) return false;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, 4.5 * t.life, 0, 6.28);
-      ctx.fillStyle = `rgba(255, 232, 160, ${t.life})`;
-      ctx.shadowBlur = 14;
-      ctx.shadowColor = "#ffd67c";
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      return true;
-    });
 
     requestAnimationFrame(renderSky);
   }
   renderSky();
 
-  // ================= 2. HỘP NHẠC NỀN + TRÌNH PHÁT GHI ÂM GIỌNG THẬT (FIX IOS/MOBILE) =================
+  // ================= 2. HỘP NHẠC NỀN + TRÌNH PHÁT GHI ÂM GIỌNG THẬT (AUTO-UNLOCK IOS) =================
   let audioCtx = null;
   let musicLoopTimer = null;
   let musicPlaying = false;
@@ -115,11 +135,11 @@
     [698.46, 0.3], [698.46, 0.3], [659.25, 0.6], [523.25, 0.6], [587.33, 0.6], [523.25, 1.3]
   ];
 
-  // Mở khóa Web Audio đồng bộ ngay trong thao tác chạm của iOS Safari
-  function ensureAudioContext() {
+  // Mở khóa Web Audio đồng bộ ngay trong cú chạm đầu tiên của Safari/Brave iOS
+  function unlockAudioSync() {
     try {
       const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtxClass) return Promise.resolve(false);
+      if (!AudioCtxClass) return false;
       if (!audioCtx) {
         audioCtx = new AudioCtxClass();
       }
@@ -129,11 +149,11 @@
         src.buffer = silentBuf;
         src.connect(audioCtx.destination);
         src.start(0);
-        return audioCtx.resume().then(() => audioCtx.state === "running").catch(() => false);
+        audioCtx.resume().catch(() => {});
       }
-      return Promise.resolve(true);
+      return audioCtx.state === "running";
     } catch {
-      return Promise.resolve(false);
+      return false;
     }
   }
 
@@ -166,22 +186,25 @@
 
   function playMusicBoxOnce() {
     if (userMutedMusic) return;
-    ensureAudioContext().then((ready) => {
-      if (ready) scheduleMelodyNotes();
-    });
+    unlockAudioSync();
+    if (audioCtx && audioCtx.state === "running") {
+      scheduleMelodyNotes();
+    } else if (audioCtx) {
+      audioCtx.resume().then(() => {
+        if (audioCtx.state === "running") scheduleMelodyNotes();
+      }).catch(() => {});
+    }
   }
 
   function startMusicLoop() {
     if (userMutedMusic) return;
-    const wasPlaying = musicPlaying;
+    unlockAudioSync();
+    if (!audioCtx || audioCtx.state !== "running") return;
+
+    if (musicPlaying) return;
     musicPlaying = true;
     $("musicBtn").classList.add("active-mode");
-
-    if (!wasPlaying) {
-      playMusicBoxOnce();
-    } else if (audioCtx && audioCtx.state !== "running") {
-      playMusicBoxOnce();
-    }
+    scheduleMelodyNotes();
 
     if (musicLoopTimer) clearInterval(musicLoopTimer);
     musicLoopTimer = setInterval(() => {
@@ -198,28 +221,33 @@
     }
   }
 
-  // Mở khóa và tự phát nhạc nền ngay cú chạm đầu tiên bất kỳ trên màn hình
-  function unlockAudioOnFirstGesture() {
-    if (userMutedMusic) return;
-    ensureAudioContext().then((ready) => {
-      if (ready && !musicPlaying) {
-        startMusicLoop();
-      }
-      if (audioCtx && audioCtx.state === "running") {
-        document.removeEventListener("touchstart", unlockAudioOnFirstGesture, true);
-        document.removeEventListener("pointerdown", unlockAudioOnFirstGesture, true);
-        document.removeEventListener("click", unlockAudioOnFirstGesture, true);
-      }
-    });
-  }
-  document.addEventListener("touchstart", unlockAudioOnFirstGesture, { capture: true, passive: true });
-  document.addEventListener("pointerdown", unlockAudioOnFirstGesture, { capture: true, passive: true });
-  document.addEventListener("click", unlockAudioOnFirstGesture, true);
+  // 1) Thử phát ngay khi mở web (ăn luôn nếu trình duyệt cho phép autoplay)
+  startMusicLoop();
 
-  // Tự nối lại nhạc khi quay lại tab Safari trên iPhone
+  // 2) Nếu bị iOS/Android chặn autoplay, tự mở khóa & phát ngay cú chạm đầu tiên ở bất kỳ đâu
+  function onFirstUserInteraction() {
+    if (userMutedMusic) return;
+    unlockAudioSync();
+    if (audioCtx && audioCtx.state === "running") {
+      if (!musicPlaying) startMusicLoop();
+      document.removeEventListener("touchstart", onFirstUserInteraction, true);
+      document.removeEventListener("pointerdown", onFirstUserInteraction, true);
+      document.removeEventListener("click", onFirstUserInteraction, true);
+    } else if (audioCtx) {
+      audioCtx.resume().then(() => {
+        if (!userMutedMusic && !musicPlaying && audioCtx.state === "running") {
+          startMusicLoop();
+        }
+      }).catch(() => {});
+    }
+  }
+  document.addEventListener("touchstart", onFirstUserInteraction, { capture: true, passive: true });
+  document.addEventListener("pointerdown", onFirstUserInteraction, { capture: true, passive: true });
+  document.addEventListener("click", onFirstUserInteraction, true);
+
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && musicPlaying && !userMutedMusic) {
-      ensureAudioContext();
+      unlockAudioSync();
     }
   });
 
@@ -230,7 +258,12 @@
       stopMusicLoop();
     } else {
       userMutedMusic = false;
-      startMusicLoop();
+      unlockAudioSync();
+      if (audioCtx && audioCtx.state === "running") {
+        startMusicLoop();
+      } else if (audioCtx) {
+        audioCtx.resume().then(() => startMusicLoop()).catch(() => {});
+      }
     }
   };
 
@@ -359,12 +392,13 @@
 
     if (!userMutedMusic) {
       startMusicLoop();
-      // Đảm bảo iOS nối lại luồng loa sau khi tắt micro
+      // Khôi phục lại luồng phát âm thanh trên iPhone sau khi vừa tắt micro
       setTimeout(() => {
-        if (!userMutedMusic && (!audioCtx || audioCtx.state !== "running")) {
-          playMusicBoxOnce();
+        if (!userMutedMusic) {
+          unlockAudioSync();
+          if (!musicPlaying) startMusicLoop();
         }
-      }, 380);
+      }, 360);
     }
 
     setTimeout(() => {
@@ -381,13 +415,15 @@
   }
 
   $("soloCandle").onclick = () => {
-    ensureAudioContext();
+    unlockAudioSync();
     triggerCandleOut();
   };
 
   $("enableMicBtn").onclick = async () => {
-    // Mở khóa sẵn audioCtx ngay lúc người dùng bấm nút bật mic
-    ensureAudioContext();
+    // Mở khóa sẵn nhạc nền trước khi iOS bật chế độ ghi âm micro
+    unlockAudioSync();
+    if (!userMutedMusic && !musicPlaying) startMusicLoop();
+
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       micActx = new (window.AudioContext || window.webkitAudioContext)();
@@ -421,7 +457,7 @@
     }
   };
 
-  // ================= 5. BÁNH KEM 3D XOAY 360° + CHIẾU PHIM =================
+  // ================= 5. BÁNH KEM 3D XOAY 360° + CHIẾU PHIM (TỐI ƯU GPU MOBILE) =================
   const ringsConfig = [
     { el: $("ring1"), photos: cfg.photos.slice(0, 6), radius: 105 },
     { el: $("ring2"), photos: cfg.photos.slice(6, 16), radius: 144 },
@@ -435,7 +471,7 @@
       const baseAngle = (idx / count) * 360;
       const card = document.createElement("div");
       card.className = "cake-photo-3d";
-      card.innerHTML = `<img src="${p.src}" loading="lazy" alt="" />`;
+      card.innerHTML = `<img src="${p.src}" loading="lazy" decoding="async" alt="" />`;
       card.onclick = (e) => {
         if (wasDragged) return;
         e.stopPropagation();
@@ -459,23 +495,23 @@
   let cakeCut = false;
 
   function update3DCake() {
-    if (targetRotY !== null) {
-      const diff = targetRotY - rotY;
-      rotY += diff * 0.08;
-      if (Math.abs(diff) < 0.2) targetRotY = null;
-    } else if (!isDraggingCake && !tourActive) {
-      rotY += 0.25 + velocity;
-      velocity *= 0.94;
-    }
+    // Chỉ tính toán 3D khi màn bánh đang hiện và không bị che bởi modal
+    if (!document.hidden && !$("cakeStage").classList.contains("hidden") && !isAnyModalOpen()) {
+      if (targetRotY !== null) {
+        const diff = targetRotY - rotY;
+        rotY += diff * 0.08;
+        if (Math.abs(diff) < 0.2) targetRotY = null;
+      } else if (!isDraggingCake && !tourActive) {
+        rotY += 0.25 + velocity;
+        velocity *= 0.94;
+      }
 
-    photoItems.forEach((item) => {
-      const deg = item.baseAngle + rotY;
-      const rad = (deg * Math.PI) / 180;
-      const zNorm = Math.cos(rad);
-      const brightness = 0.55 + 0.45 * ((zNorm + 1) / 2);
-      item.el.style.filter = `brightness(${brightness.toFixed(2)})`;
-      item.el.style.transform = `rotateY(${deg}deg) translateZ(${item.radius}px)`;
-    });
+      for (let i = 0; i < photoItems.length; i++) {
+        const item = photoItems[i];
+        const deg = (item.baseAngle + rotY).toFixed(2);
+        item.el.style.transform = `rotateY(${deg}deg) translate3d(0, 0, ${item.radius}px)`;
+      }
+    }
 
     requestAnimationFrame(update3DCake);
   }
@@ -527,7 +563,7 @@
   const endCakeRotate = () => { isDraggingCake = false; };
 
   scene.onmousedown = (e) => startCakeRotate(e.clientX);
-  addEventListener("mousemove", (e) => moveCakeRotate(e.clientX));
+  addEventListener("mousemove", (e) => moveCakeRotate(e.clientX), { passive: true });
   addEventListener("mouseup", endCakeRotate);
 
   scene.ontouchstart = (e) => startCakeRotate(e.touches[0].clientX);
@@ -607,7 +643,7 @@
     e.stopPropagation();
     onCutterDown(e.clientX, e.clientY);
   });
-  addEventListener("mousemove", (e) => onCutterMove(e.clientX, e.clientY));
+  addEventListener("mousemove", (e) => onCutterMove(e.clientX, e.clientY), { passive: true });
   addEventListener("mouseup", onCutterUp);
 
   cutter.addEventListener("touchstart", (e) => {
