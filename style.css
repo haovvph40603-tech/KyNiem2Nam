@@ -462,3 +462,40 @@ div:has(> #liveTimer) {
   line-height: 1.2 !important;
   white-space: nowrap !important;
 }
+/* === TẮT HIỆU ỨNG ĐÈN & SHADOW TRÊN BÁNH VÀ ẢNH KHI XOAY === */
+body.romantic-lit::before,
+body.romantic-lit::after,
+#scene3d::before,
+#scene3d::after,
+#cakeAssembly::before,
+#cakeAssembly::after {
+  display: none !important;
+  background: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+#scene3d,
+#cakeAssembly {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Tắt bóng đổ giữa các tầng bánh (chừa lại ngọn nến trên đỉnh) */
+#cakeAssembly > div:not([class*="candle"]):not([class*="flame"]),
+[class*="tier"],
+[class*="layer"],
+[class*="frosting"],
+[class*="drip"] {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Tắt bóng đổ và viền đèn vàng trên ảnh khi xoay / chiếu phim */
+.cake-photo-3d,
+.cake-photo-3d.spotlight,
+.cake-photo-3d img {
+  box-shadow: none !important;
+  filter: none !important;
+  outline: none !important;
+}
