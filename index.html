@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>2 Năm Hào – Quyên • 14/12/2026</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="skyCanvas"></canvas>
+  <div class="romantic-vignette"></div>
+
+  <!-- ================= MÀN 1: THỔI NẾN MỞ QUÀ ================= -->
+  <section class="intro-stage" id="introStage">
+    <div class="date-pill">14/12/2024 ✦ 14/12/2026 • 730 NGÀY</div>
+    <h1 class="intro-title" id="introTitle"></h1>
+    <p class="intro-sub" id="introSub">Thổi nhẹ vào mic (hoặc chạm vào ngọn nến) để mở món quà kỷ niệm 2 năm của tụi mình ✨</p>
+
+    <div class="solo-candle-wrap" id="soloCandle" title="Thổi hoặc chạm để tắt nến">
+      <div class="candle-halo" id="candleHalo"></div>
+      <div class="solo-flame" id="soloFlame">
+        <div class="solo-flame-inner"></div>
+      </div>
+      <div class="solo-smoke" id="soloSmoke"></div>
+      <div class="solo-wick"></div>
+      <div class="solo-wax">
+        <div class="wax-drip"></div>
+        <span class="wax-label">2 NĂM</span>
+      </div>
+      <div class="candle-holder"></div>
+    </div>
+
+    <div class="mic-panel" id="micPanel">
+      <button type="button" class="gold-btn" id="enableMicBtn">🎙️ Bật mic để thổi nến</button>
+      <div class="blow-gauge hidden" id="blowGauge">
+        <span>Thổi nhẹ vào điện thoại nào...</span>
+        <div class="gauge-bar"><div class="gauge-fill" id="gaugeFill"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MÀN 2: BÁNH KEM 3D + KÉO THẢ DĨA CẮT BÁNH ================= -->
+  <main class="cake-stage hidden" id="cakeStage">
+    <header class="cake-header">
+      <div class="date-pill">14/12/2024 ✦ 14/12/2026</div>
+      <h2 id="cakeTitle"></h2>
+      <p class="subtitle-ticker" id="subtitleTicker">Vuốt xoay 360° • Chạm ảnh để xem • Kéo dĩa cắt bánh mở lời chúc 💌</p>
+    </header>
+
+    <!-- Sân khấu 3D Bánh Kem Khối Trụ -->
+    <div class="scene-3d" id="scene3d">
+      <div class="cake-assembly" id="cakeAssembly">
+        <!-- Đỉnh bánh: Chữ đẩy cao lên trên + 6 cây nến lung linh -->
+        <div class="cake-topper">
+          <div class="topper-text">Hào &amp; Quyên • 2 Years</div>
+          <div class="topper-heart">♥</div>
+          <div class="mini-candles-row">
+            <div class="mini-candle c-pink" style="--d:0s">
+              <div class="m-flame"></div><div class="m-wick"></div><div class="m-body"></div>
+            </div>
+            <div class="mini-candle c-rose" style="--d:0.08s">
+              <div class="m-flame"></div><div class="m-wick"></div><div class="m-body"></div>
+            </div>
+            <div class="mini-candle c-gold" style="--d:0.15s">
+              <div class="m-flame"></div><div class="m-wick"></div><div class="m-body"></div>
+            </div>
+            <div class="mini-candle c-gold" style="--d:0.04s">
+              <div class="m-flame"></div><div class="m-wick"></div><div class="m-body"></div>
+            </div>
+            <div class="mini-candle c-rose" style="--d:0.12s">
+              <div class="m-flame"></div><div class="m-wick"></div><div class="m-body"></div>
+            </div>
+            <div class="mini-candle c-pink" style="--d:0.19s">
+              <div class="m-flame"></div><div class="m-wick"></div><div class="m-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tầng 1 (Trên cùng - 6 ảnh) -->
+        <div class="tier-3d tier-1">
+          <div class="tier-ellipsoid-top">
+            <span class="berry b1">🍓</span><span class="berry b2">✨</span><span class="berry b3">🍓</span>
+          </div>
+          <div class="tier-body-shade"></div>
+          <div class="tier-frosting-wave"></div>
+          <div class="tier-ring" id="ring1"></div>
+          <div class="tier-pearl-rim"></div>
+        </div>
+
+        <!-- Tầng 2 (Giữa - 10 ảnh) -->
+        <div class="tier-3d tier-2">
+          <div class="tier-ellipsoid-top">
+            <span class="berry b1">✨</span><span class="berry b2">🍓</span><span class="berry b3">✨</span>
+          </div>
+          <div class="tier-body-shade"></div>
+          <div class="tier-frosting-wave"></div>
+          <div class="tier-ring" id="ring2"></div>
+          <div class="tier-pearl-rim"></div>
+        </div>
+
+        <!-- Tầng 3 (Dưới cùng - 14 ảnh) -->
+        <div class="tier-3d tier-3">
+          <div class="tier-ellipsoid-top"></div>
+          <div class="tier-body-shade"></div>
+          <div class="tier-frosting-wave"></div>
+          <div class="tier-ring" id="ring3"></div>
+          <div class="tier-pearl-rim"></div>
+        </div>
+
+        <!-- Chân đế pha lê + Đồng hồ đếm thời gian yêu thực tế -->
+        <div class="crystal-pedestal">
+          <div class="live-timer" id="liveTimer">Đang tính thời gian bên nhau...</div>
+        </div>
+      </div>
+
+      <!-- Khay đặt Dĩa / Dao cắt bánh tương tác kéo thả -->
+      <div class="cake-cutter-dock" id="cutterDock">
+        <div class="cake-cutter-item" id="cakeCutter" title="Kéo dĩa lướt qua bánh để cắt">
+          <svg class="cutter-svg" viewBox="0 0 110 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bladeGrad" x1="0" y1="0" x2="62" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="50%" stop-color="#ffe8b0" />
+                <stop offset="100%" stop-color="#d49b38" />
+              </linearGradient>
+              <linearGradient id="handleGrad" x1="58" y1="19" x2="106" y2="19" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff8fab" />
+                <stop offset="100%" stop-color="#c94a6e" />
+              </linearGradient>
+            </defs>
+            <path d="M6 19L58 5C61 11 61 27 58 33L6 19Z" fill="url(#bladeGrad)" stroke="#fff7df" stroke-width="1.2"/>
+            <path d="M14 19L53 10" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+            <rect x="57" y="15.5" width="9" height="7" rx="2" fill="#ffd67c"/>
+            <rect x="65" y="13.5" width="39" height="11" rx="5.5" fill="url(#handleGrad)" stroke="#ffd67c" stroke-width="1.2"/>
+            <circle cx="97" cy="19" r="2" fill="#ffd67c"/>
+          </svg>
+          <span class="cutter-hint" id="cutterHint">Kéo dĩa cắt bánh</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thanh điều khiển gọn nhẹ -->
+    <footer class="cake-dock">
+      <button type="button" class="dock-btn" id="autoTourBtn">🎬 Chiếu phim</button>
+      <button type="button" class="dock-btn primary hidden" id="openLetterBtn">💌 Đọc lại lời chúc</button>
+      <button type="button" class="dock-btn" id="musicBtn" title="Bật/tắt hộp nhạc">🎵</button>
+    </footer>
+  </main>
+
+  <!-- Modal Xem ảnh phóng to -->
+  <div class="modal" id="photoModal">
+    <div class="modal-mask" data-close="photoModal"></div>
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close="photoModal">✕</button>
+      <div class="date-pill" id="modalBadge"></div>
+      <img id="modalImg" src="" alt="" />
+      <p class="modal-cap" id="modalCap"></p>
+      <div class="modal-nav">
+        <button type="button" class="dock-btn" id="prevPhotoBtn">← Trước</button>
+        <button type="button" class="dock-btn" id="nextPhotoBtn">Tiếp →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lời chúc + Trình phát ghi âm giọng thật của Hào -->
+  <div class="modal" id="letterModal">
+    <div class="modal-mask" data-close="letterModal"></div>
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close="letterModal">✕</button>
+      <div class="date-pill">GỬI ÁNH QUYÊN • 14/12/2026</div>
+      <h3 class="letter-title" id="letterHeading"></h3>
+
+      <!-- Khung phát tin nhắn thoại giọng thật của mày -->
+      <div class="voice-box" id="voiceBox">
+        <button type="button" class="voice-play-btn" id="voicePlayBtn" aria-label="Phát lời nhắn thoại">▶</button>
+        <div class="voice-meta">
+          <div class="voice-top">
+            <span class="voice-label" id="voiceLabel">🎙️ Lời nhắn thoại từ Hào</span>
+            <span class="voice-time" id="voiceTime">00:00</span>
+          </div>
+          <div class="voice-wave" id="voiceWave">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <audio id="voiceAudio" preload="metadata"></audio>
+      </div>
+
+      <div class="letter-text" id="letterBody"></div>
+      <button type="button" class="gold-btn full" data-close="letterModal">Quay lại chiếc bánh 🎂</button>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
