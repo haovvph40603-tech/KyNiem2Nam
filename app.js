@@ -8,9 +8,9 @@
   $("letterHeading").textContent = cfg.letterHeading;
   $("letterBody").textContent = cfg.letterBody;
 
-  // Ẩn/xóa phần đếm ngày giờ nếu còn trong HTML
+  // Hiển thị cố định 730 ngày, bỏ đếm giờ phút giây
   const liveTimerEl = $("liveTimer");
-  if (liveTimerEl) liveTimerEl.remove();
+  if (liveTimerEl) liveTimerEl.textContent = "♥ 730 ngày ♥";
 
   // ================= 1. BẦU TRỜI SAO + BOKEH + PHÁO GIẤY + VỆT DĨA CẮT BÁNH =================
   const canvas = $("skyCanvas"), ctx = canvas.getContext("2d");
@@ -41,7 +41,7 @@
   let isRomanticLit = false;
 
   function isAnyModalOpen() {
-    return $("photoModal").classList.contains("open") \vert{}\vert{} $("letterModal").classList.contains("open");
+    return $("photoModal").classList.contains("open") || $("letterModal").classList.contains("open");
   }
 
   function launchConfetti(count = 120) {
@@ -175,7 +175,6 @@
   function scheduleMelodyNotes() {
     if (!audioCtx || audioCtx.state !== "running" || !musicPlaying || userMutedMusic) return;
 
-    // Chặn tuyệt đối việc phát chồng 2 vòng nhạc trong vòng 9.5 giây
     const nowMs = Date.now();
     if (nowMs - lastMelodyStartAt < 9500) return;
 
@@ -247,10 +246,8 @@
     stopAllScheduledNotes();
   }
 
-  // Thử phát ngay khi mở web
   startMusicLoop();
 
-  // Mở khóa 1 lần duy nhất ở cú chạm đầu tiên (gỡ listener ngay lập tức để không gọi đè)
   function removeGestureListeners() {
     document.removeEventListener("touchstart", onFirstUserInteraction, true);
     document.removeEventListener("pointerdown", onFirstUserInteraction, true);
@@ -673,4 +670,26 @@
   }, { passive: true });
   addEventListener("touchend", onCutterUp);
 
-  // ================= 6. MODAL Ả
+  // ================= 6. MODAL ẢNH & LỜI CHÚC / THƯ TAY =================
+  let curPhoto = 0;
+  const total = cfg.photos.length;
+  function openPhoto(idx) {
+    curPhoto = (idx + total) % total;
+    const p = cfg.photos[curPhoto];
+    $("modalBadge").textContent = `KỶ NIỆM ${String(p.id).padStart(2, "0")} / ${total}`;
+    $("modalImg").src = p.src;
+    $("modalCap").textContent = p.caption;
+    $("photoModal").classList.add("open");
+  }
+  $("prevPhotoBtn").onclick = () => openPhoto(curPhoto - 1);
+  $("nextPhotoBtn").onclick = () => openPhoto(curPhoto + 1);
+  $("openLetterBtn").onclick = () => $("letterModal").classList.add("open");
+
+  document.querySelectorAll("[data-close]").forEach((el) => {
+    el.onclick = () => {
+      const targetId = el.dataset.close;
+      if (targetId === "letterModal") stopVoiceIfPlaying();
+      $(targetId).classList.remove("open");
+    };
+  });
+})();
