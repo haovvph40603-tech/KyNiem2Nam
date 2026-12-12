@@ -412,9 +412,9 @@ body.romantic-lit {
   background: rgba(255,255,255,0.06); border-radius: 14px; padding: 14px; margin-bottom: 16px;
   max-height: 40dvh; overflow-y: auto;
 }
-/* === TỐI ƯU KÍCH THƯỚC BÁNH + HẠ THẤP KHUNG 730 NGÀY + CHỐNG NHÁY 3D === */
+/* === TỐI ƯU KÍCH THƯỚC BÁNH + THU GỌN KHUNG 730 NGÀY + CHỐNG NHÁY 3D === */
 #scene3d {
-  zoom: 1.06;
+  zoom: 1.08;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
 }
@@ -437,5 +437,15 @@ body.romantic-lit {
 }
 
 #liveTimer {
-  margin-top: 22px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: fit-content !important;
+  min-width: unset !important;
+  max-width: max-content !important;
+  margin: 22px auto 0 !important;
+  padding: 6px 20px !important;
+  font-size: 0.85rem !important;
+  letter-spacing: 0.4px;
+}
 }
