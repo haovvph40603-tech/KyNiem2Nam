@@ -125,11 +125,10 @@
   }
   renderSky();
 
-  // ================= 2. HỘP NHẠC NỀN (1 LUỒNG DUY NHẤT, KHÔNG ĐÈ NHẠU, TẮT KHI BẬT MIC) =================
+  // ================= 2. HỘP NHẠC NỀN (CHỈ PHÁT SAU KHI VÀO TRANG BÁNH, 1 LUỒNG DUY NHẤT) =================
   let audioCtx = null;
   let musicPlaying = false;
   let userMutedMusic = false;
-  let isMicActive = false;
   let playbackSessionId = 0;
   let activeSessionGain = null;
   let activeOscillators = [];
@@ -160,7 +159,8 @@
     activeOscillators = [];
   }
 
-  function unlockAudioSync() {
+  // Mở khóa ngầm AudioContext trong thao tác chạm của iOS (chưa phát tiếng)
+  function unlockAudioSilently() {
     try {
       const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtxClass) return false;
@@ -187,13 +187,11 @@
       !audioCtx ||
       audioCtx.state !== "running" ||
       !musicPlaying ||
-      userMutedMusic ||
-      isMicActive
+      userMutedMusic
     ) {
       return;
     }
 
-    // Dọn node cũ trước khi tạo vòng mới
     if (activeSessionGain) {
       try {
         activeSessionGain.gain.value = 0;
@@ -238,15 +236,9 @@
       t += dur * 0.78;
     });
 
-    // Chỉ phát vòng kế tiếp khi nốt cuối cùng của vòng hiện tại kết thúc hẳn
     if (lastOsc) {
       lastOsc.onended = () => {
-        if (
-          sessionId === playbackSessionId &&
-          musicPlaying &&
-          !userMutedMusic &&
-          !isMicActive
-        ) {
+        if (sessionId === playbackSessionId && musicPlaying && !userMutedMusic) {
           setTimeout(() => {
             playSingleMelodyCycle(sessionId);
           }, 350);
@@ -256,14 +248,23 @@
   }
 
   function startMusicLoop() {
-    if (userMutedMusic || isMicActive) return;
-    unlockAudioSync();
-    if (!audioCtx || audioCtx.state !== "running") return;
+    if (userMutedMusic) return;
+    unlockAudioSilently();
+    if (!audioCtx) return;
 
-    killCurrentAudioGraph();
-    musicPlaying = true;
-    $("musicBtn").classList.add("active-mode");
-    playSingleMelodyCycle(playbackSessionId);
+    const begin = () => {
+      if (userMutedMusic) return;
+      killCurrentAudioGraph();
+      musicPlaying = true;
+      $("musicBtn").classList.add("active-mode");
+      playSingleMelodyCycle(playbackSessionId);
+    };
+
+    if (audioCtx.state === "running") {
+      begin();
+    } else {
+      audioCtx.resume().then(begin).catch(() => {});
+    }
   }
 
   function stopMusicLoop() {
@@ -272,59 +273,33 @@
     killCurrentAudioGraph();
   }
 
-  // Thử phát ngay khi mở web (nếu trình duyệt cho phép)
-  startMusicLoop();
-
-  function removeGestureListeners() {
-    document.removeEventListener("touchstart", onFirstUserInteraction, true);
-    document.removeEventListener("pointerdown", onFirstUserInteraction, true);
-    document.removeEventListener("click", onFirstUserInteraction, true);
-  }
-
-  function onFirstUserInteraction(e) {
-    removeGestureListeners();
-    // Nếu người dùng bấm thẳng nút bật mic thì không phát nhạc nền để tránh dội mic
-    if (e && e.target && e.target.closest && e.target.closest("#enableMicBtn")) {
-      return;
-    }
-    if (userMutedMusic || isMicActive) return;
-
-    unlockAudioSync();
+  // Mở khóa ngầm ở lần chạm đầu tiên để iPhone cấp quyền phát nhạc sau khi thổi xong nến
+  function silentUnlockOnFirstTouch() {
+    unlockAudioSilently();
     if (audioCtx && audioCtx.state === "running") {
-      if (!musicPlaying) startMusicLoop();
-    } else if (audioCtx) {
-      audioCtx.resume().then(() => {
-        if (!userMutedMusic && !isMicActive && !musicPlaying && audioCtx.state === "running") {
-          startMusicLoop();
-        }
-      }).catch(() => {});
+      document.removeEventListener("touchstart", silentUnlockOnFirstTouch, true);
+      document.removeEventListener("pointerdown", silentUnlockOnFirstTouch, true);
+      document.removeEventListener("click", silentUnlockOnFirstTouch, true);
     }
   }
-  document.addEventListener("touchstart", onFirstUserInteraction, { capture: true, passive: true });
-  document.addEventListener("pointerdown", onFirstUserInteraction, { capture: true, passive: true });
-  document.addEventListener("click", onFirstUserInteraction, true);
+  document.addEventListener("touchstart", silentUnlockOnFirstTouch, { capture: true, passive: true });
+  document.addEventListener("pointerdown", silentUnlockOnFirstTouch, { capture: true, passive: true });
+  document.addEventListener("click", silentUnlockOnFirstTouch, true);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && musicPlaying && !userMutedMusic && !isMicActive) {
-      unlockAudioSync();
+    if (!document.hidden && musicPlaying && !userMutedMusic) {
+      unlockAudioSilently();
     }
   });
 
   $("musicBtn").onclick = (e) => {
     e.stopPropagation();
-    removeGestureListeners();
     if (musicPlaying) {
       userMutedMusic = true;
       stopMusicLoop();
     } else {
       userMutedMusic = false;
-      isMicActive = false;
-      unlockAudioSync();
-      if (audioCtx && audioCtx.state === "running") {
-        startMusicLoop();
-      } else if (audioCtx) {
-        audioCtx.resume().then(() => startMusicLoop()).catch(() => {});
-      }
+      startMusicLoop();
     }
   };
 
@@ -411,13 +386,12 @@
     }
   }
 
-  // ================= 3. THỔI NẾN MÀN 1 -> HIỆN BÁNH =================
+  // ================= 3. THỔI NẾN MÀN 1 -> VÀO TRANG BÁNH MỚI BẮT ĐẦU PHÁT NHẠC =================
   let candleBlown = false;
   let micStream = null;
   let micActx = null;
 
   function cleanupMic() {
-    isMicActive = false;
     if (micStream) {
       micStream.getTracks().forEach((t) => t.stop());
       micStream = null;
@@ -441,27 +415,19 @@
     $("micPanel").classList.add("hidden");
     $("introSub").textContent = "Đang mở món quà kỷ niệm 2 năm của tụi mình... ✨";
 
+    // Tắt hẳn micro ngay khi thổi tắt nến
     cleanupMic();
 
-    // Đợi 260ms để iOS chuyển luồng từ Micro sang Loa ngoài rồi mới phát nhạc nền
-    if (!userMutedMusic) {
-      setTimeout(() => {
-        if (!userMutedMusic) {
-          unlockAudioSync();
-          if (audioCtx && audioCtx.state === "running") {
-            startMusicLoop();
-          } else if (audioCtx) {
-            audioCtx.resume().then(() => startMusicLoop()).catch(() => {});
-          }
-        }
-      }, 260);
-    }
-
+    // Chuyển vào trang bánh kem rồi mới bắt đầu phát nhạc nền
     setTimeout(() => {
       isRomanticLit = true;
       document.body.classList.add("romantic-lit");
       $("introStage").classList.add("fade-out");
       launchConfetti(130);
+
+      if (!userMutedMusic) {
+        startMusicLoop();
+      }
 
       setTimeout(() => {
         $("introStage").classList.add("hidden");
@@ -471,18 +437,12 @@
   }
 
   $("soloCandle").onclick = () => {
-    removeGestureListeners();
-    unlockAudioSync();
+    unlockAudioSilently();
     triggerCandleOut();
   };
 
   $("enableMicBtn").onclick = async () => {
-    removeGestureListeners();
-    // Mở khóa sẵn audioCtx ở trạng thái im lặng, đồng thời dừng hẳn nhạc nền để không dội vào mic
-    unlockAudioSync();
-    isMicActive = true;
-    stopMusicLoop();
-
+    unlockAudioSilently();
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       micActx = new (window.AudioContext || window.webkitAudioContext)();
@@ -517,12 +477,12 @@
         }
 
         const noiseFloor = noiseSamples > 0 ? noiseSum / noiseSamples : 95;
-        const blowThreshold = Math.max(132, noiseFloor + 26);
+        const blowThreshold = Math.max(130, noiseFloor + 24);
 
         if (avg > blowThreshold) {
-          power = Math.min(100, power + 4.8);
+          power = Math.min(100, power + 5.2);
         } else {
-          power = Math.max(0, power - 3.0);
+          power = Math.max(0, power - 2.8);
         }
 
         $("gaugeFill").style.width = `${power}%`;
@@ -536,7 +496,6 @@
     } catch {
       cleanupMic();
       $("introSub").textContent = "Chưa bật mic — chạm thẳng vào ngọn nến để thổi nhé 🕯️";
-      if (!userMutedMusic) startMusicLoop();
     }
   };
 
