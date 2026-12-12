@@ -414,7 +414,7 @@ body.romantic-lit {
 }
 /* === TỐI ƯU KÍCH THƯỚC BÁNH + HẠ THẤP KHUNG 730 NGÀY + CHỐNG NHÁY 3D === */
 #scene3d {
-  zoom: 1.09;
+  zoom: 1.06;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
 }
