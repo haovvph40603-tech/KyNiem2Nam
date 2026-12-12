@@ -102,10 +102,11 @@
   }
   renderSky();
 
-  // ================= 2. HỘP NHẠC NỀN + TRÌNH PHÁT GHI ÂM GIỌNG THẬT =================
-  let audioCtx;
+  // ================= 2. HỘP NHẠC NỀN + TRÌNH PHÁT GHI ÂM GIỌNG THẬT (FIX IOS/MOBILE) =================
+  let audioCtx = null;
   let musicLoopTimer = null;
   let musicPlaying = false;
+  let userMutedMusic = false;
 
   const melody = [
     [392, 0.3], [392, 0.3], [440, 0.6], [392, 0.6], [523.25, 0.6], [493.88, 1.1],
@@ -114,53 +115,124 @@
     [698.46, 0.3], [698.46, 0.3], [659.25, 0.6], [523.25, 0.6], [587.33, 0.6], [523.25, 1.3]
   ];
 
-  function playMusicBoxOnce() {
+  // Mở khóa Web Audio đồng bộ ngay trong thao tác chạm của iOS Safari
+  function ensureAudioContext() {
     try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      let t = audioCtx.currentTime + 0.05;
-      melody.forEach(([freq, dur]) => {
-        const osc = audioCtx.createOscillator();
-        const overtone = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        overtone.type = "triangle";
-        osc.frequency.setValueAtTime(freq, t);
-        overtone.frequency.setValueAtTime(freq * 2, t);
+      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtxClass) return Promise.resolve(false);
+      if (!audioCtx) {
+        audioCtx = new AudioCtxClass();
+      }
+      if (audioCtx.state !== "running") {
+        const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+        const src = audioCtx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(audioCtx.destination);
+        src.start(0);
+        return audioCtx.resume().then(() => audioCtx.state === "running").catch(() => false);
+      }
+      return Promise.resolve(true);
+    } catch {
+      return Promise.resolve(false);
+    }
+  }
 
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.11, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.35);
+  function scheduleMelodyNotes() {
+    if (!audioCtx || audioCtx.state !== "running" || !musicPlaying || userMutedMusic) return;
+    let t = audioCtx.currentTime + 0.05;
+    melody.forEach(([freq, dur]) => {
+      const osc = audioCtx.createOscillator();
+      const overtone = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      overtone.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+      overtone.frequency.setValueAtTime(freq * 2, t);
 
-        osc.connect(gain);
-        overtone.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(t);
-        overtone.start(t);
-        osc.stop(t + dur + 0.4);
-        overtone.stop(t + dur + 0.4);
-        t += dur * 0.78;
-      });
-    } catch {}
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.11, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.35);
+
+      osc.connect(gain);
+      overtone.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      overtone.start(t);
+      osc.stop(t + dur + 0.4);
+      overtone.stop(t + dur + 0.4);
+      t += dur * 0.78;
+    });
+  }
+
+  function playMusicBoxOnce() {
+    if (userMutedMusic) return;
+    ensureAudioContext().then((ready) => {
+      if (ready) scheduleMelodyNotes();
+    });
   }
 
   function startMusicLoop() {
-    if (musicPlaying) return;
+    if (userMutedMusic) return;
+    const wasPlaying = musicPlaying;
     musicPlaying = true;
     $("musicBtn").classList.add("active-mode");
-    playMusicBoxOnce();
+
+    if (!wasPlaying) {
+      playMusicBoxOnce();
+    } else if (audioCtx && audioCtx.state !== "running") {
+      playMusicBoxOnce();
+    }
+
+    if (musicLoopTimer) clearInterval(musicLoopTimer);
     musicLoopTimer = setInterval(() => {
-      if (musicPlaying) playMusicBoxOnce();
+      if (musicPlaying && !userMutedMusic) playMusicBoxOnce();
     }, 11500);
   }
 
   function stopMusicLoop() {
     musicPlaying = false;
     $("musicBtn").classList.remove("active-mode");
-    clearInterval(musicLoopTimer);
+    if (musicLoopTimer) {
+      clearInterval(musicLoopTimer);
+      musicLoopTimer = null;
+    }
   }
 
-  $("musicBtn").onclick = () => (musicPlaying ? stopMusicLoop() : startMusicLoop());
+  // Mở khóa và tự phát nhạc nền ngay cú chạm đầu tiên bất kỳ trên màn hình
+  function unlockAudioOnFirstGesture() {
+    if (userMutedMusic) return;
+    ensureAudioContext().then((ready) => {
+      if (ready && !musicPlaying) {
+        startMusicLoop();
+      }
+      if (audioCtx && audioCtx.state === "running") {
+        document.removeEventListener("touchstart", unlockAudioOnFirstGesture, true);
+        document.removeEventListener("pointerdown", unlockAudioOnFirstGesture, true);
+        document.removeEventListener("click", unlockAudioOnFirstGesture, true);
+      }
+    });
+  }
+  document.addEventListener("touchstart", unlockAudioOnFirstGesture, { capture: true, passive: true });
+  document.addEventListener("pointerdown", unlockAudioOnFirstGesture, { capture: true, passive: true });
+  document.addEventListener("click", unlockAudioOnFirstGesture, true);
+
+  // Tự nối lại nhạc khi quay lại tab Safari trên iPhone
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && musicPlaying && !userMutedMusic) {
+      ensureAudioContext();
+    }
+  });
+
+  $("musicBtn").onclick = (e) => {
+    e.stopPropagation();
+    if (musicPlaying) {
+      userMutedMusic = true;
+      stopMusicLoop();
+    } else {
+      userMutedMusic = false;
+      startMusicLoop();
+    }
+  };
 
   // Cấu hình phát giọng nói thật trong modal lời chúc
   const voiceBox = $("voiceBox");
@@ -189,13 +261,17 @@
     voiceAudio.addEventListener("ended", () => {
       voiceBox.classList.remove("playing");
       voicePlayBtn.textContent = "▶";
-      if (resumeBgMusicAfterVoice) {
+      if (resumeBgMusicAfterVoice && !userMutedMusic) {
         resumeBgMusicAfterVoice = false;
         startMusicLoop();
       }
     });
     voiceAudio.addEventListener("error", () => {
       voiceTime.textContent = "Chưa có file audio";
+      if (resumeBgMusicAfterVoice && !userMutedMusic) {
+        resumeBgMusicAfterVoice = false;
+        startMusicLoop();
+      }
     });
 
     voicePlayBtn.onclick = () => {
@@ -209,11 +285,19 @@
           voicePlayBtn.textContent = "⏸";
         }).catch(() => {
           voiceTime.textContent = "Thêm voice.mp3";
+          if (resumeBgMusicAfterVoice && !userMutedMusic) {
+            resumeBgMusicAfterVoice = false;
+            startMusicLoop();
+          }
         });
       } else {
         voiceAudio.pause();
         voiceBox.classList.remove("playing");
         voicePlayBtn.textContent = "▶";
+        if (resumeBgMusicAfterVoice && !userMutedMusic) {
+          resumeBgMusicAfterVoice = false;
+          startMusicLoop();
+        }
       }
     };
   } else {
@@ -227,7 +311,7 @@
       voiceBox.classList.remove("playing");
       voicePlayBtn.textContent = "▶";
     }
-    if (resumeBgMusicAfterVoice) {
+    if (resumeBgMusicAfterVoice && !userMutedMusic) {
       resumeBgMusicAfterVoice = false;
       startMusicLoop();
     }
@@ -249,6 +333,7 @@
   // ================= 4. THỔI NẾN MÀN 1 -> HIỆN BÁNH =================
   let candleBlown = false;
   let micStream = null;
+  let micActx = null;
 
   function triggerCandleOut() {
     if (candleBlown) return;
@@ -263,8 +348,24 @@
     $("micPanel").classList.add("hidden");
     $("introSub").textContent = "Đang mở món quà kỷ niệm 2 năm của tụi mình... ✨";
 
-    if (micStream) micStream.getTracks().forEach((t) => t.stop());
-    startMusicLoop();
+    if (micStream) {
+      micStream.getTracks().forEach((t) => t.stop());
+      micStream = null;
+    }
+    if (micActx && micActx.state !== "closed") {
+      micActx.close().catch(() => {});
+      micActx = null;
+    }
+
+    if (!userMutedMusic) {
+      startMusicLoop();
+      // Đảm bảo iOS nối lại luồng loa sau khi tắt micro
+      setTimeout(() => {
+        if (!userMutedMusic && (!audioCtx || audioCtx.state !== "running")) {
+          playMusicBoxOnce();
+        }
+      }, 380);
+    }
 
     setTimeout(() => {
       isRomanticLit = true;
@@ -279,14 +380,19 @@
     }, 1050);
   }
 
-  $("soloCandle").onclick = triggerCandleOut;
+  $("soloCandle").onclick = () => {
+    ensureAudioContext();
+    triggerCandleOut();
+  };
 
   $("enableMicBtn").onclick = async () => {
+    // Mở khóa sẵn audioCtx ngay lúc người dùng bấm nút bật mic
+    ensureAudioContext();
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const actx = new (window.AudioContext || window.webkitAudioContext)();
-      const src = actx.createMediaStreamSource(micStream);
-      const analyser = actx.createAnalyser();
+      micActx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = micActx.createMediaStreamSource(micStream);
+      const analyser = micActx.createAnalyser();
       analyser.fftSize = 256;
       src.connect(analyser);
       const data = new Uint8Array(analyser.frequencyBinCount);
