@@ -447,7 +447,7 @@ div:has(> #liveTimer) {
   max-width: max-content !important;
   height: auto !important;
   min-height: unset !important;
-  margin: 14px auto 0 !important;
+  margin: px auto 0 !important;
   padding: 6px 22px !important;
   border-radius: 999px !important;
 }
