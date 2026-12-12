@@ -8,6 +8,10 @@
   $("letterHeading").textContent = cfg.letterHeading;
   $("letterBody").textContent = cfg.letterBody;
 
+  // Ẩn/xóa phần đếm ngày giờ nếu còn trong HTML
+  const liveTimerEl = $("liveTimer");
+  if (liveTimerEl) liveTimerEl.remove();
+
   // ================= 1. BẦU TRỜI SAO + BOKEH + PHÁO GIẤY + VỆT DĨA CẮT BÁNH =================
   const canvas = $("skyCanvas"), ctx = canvas.getContext("2d");
   let W = (canvas.width = innerWidth), H = (canvas.height = innerHeight);
@@ -37,7 +41,7 @@
   let isRomanticLit = false;
 
   function isAnyModalOpen() {
-    return $("photoModal").classList.contains("open") || $("letterModal").classList.contains("open");
+    return $("photoModal").classList.contains("open") \vert{}\vert{} $("letterModal").classList.contains("open");
   }
 
   function launchConfetti(count = 120) {
@@ -100,7 +104,6 @@
       }
 
       if (sliceTrail.length > 0) {
-        // Thay shadowBlur bằng quầng sáng kép nhẹ hơn 10 lần trên iPhone
         sliceTrail = sliceTrail.filter((t) => {
           t.life -= 0.05;
           if (t.life <= 0) return false;
@@ -122,11 +125,13 @@
   }
   renderSky();
 
-  // ================= 2. HỘP NHẠC NỀN + TRÌNH PHÁT GHI ÂM GIỌNG THẬT (AUTO-UNLOCK IOS) =================
+  // ================= 2. HỘP NHẠC NỀN (1 LUỒNG DUY NHẤT, KHÔNG BAO GIỜ ĐÈ NHAU) =================
   let audioCtx = null;
   let musicLoopTimer = null;
   let musicPlaying = false;
   let userMutedMusic = false;
+  let activeNodes = [];
+  let lastMelodyStartAt = 0;
 
   const melody = [
     [392, 0.3], [392, 0.3], [440, 0.6], [392, 0.6], [523.25, 0.6], [493.88, 1.1],
@@ -135,7 +140,17 @@
     [698.46, 0.3], [698.46, 0.3], [659.25, 0.6], [523.25, 0.6], [587.33, 0.6], [523.25, 1.3]
   ];
 
-  // Mở khóa Web Audio đồng bộ ngay trong cú chạm đầu tiên của Safari/Brave iOS
+  function stopAllScheduledNotes() {
+    for (let i = 0; i < activeNodes.length; i++) {
+      try {
+        activeNodes[i].stop();
+        activeNodes[i].disconnect();
+      } catch {}
+    }
+    activeNodes = [];
+    lastMelodyStartAt = 0;
+  }
+
   function unlockAudioSync() {
     try {
       const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
@@ -159,6 +174,14 @@
 
   function scheduleMelodyNotes() {
     if (!audioCtx || audioCtx.state !== "running" || !musicPlaying || userMutedMusic) return;
+
+    // Chặn tuyệt đối việc phát chồng 2 vòng nhạc trong vòng 9.5 giây
+    const nowMs = Date.now();
+    if (nowMs - lastMelodyStartAt < 9500) return;
+
+    stopAllScheduledNotes();
+    lastMelodyStartAt = nowMs;
+
     let t = audioCtx.currentTime + 0.05;
     melody.forEach(([freq, dur]) => {
       const osc = audioCtx.createOscillator();
@@ -176,16 +199,19 @@
       osc.connect(gain);
       overtone.connect(gain);
       gain.connect(audioCtx.destination);
+
       osc.start(t);
       overtone.start(t);
       osc.stop(t + dur + 0.4);
       overtone.stop(t + dur + 0.4);
+
+      activeNodes.push(osc, overtone);
       t += dur * 0.78;
     });
   }
 
   function playMusicBoxOnce() {
-    if (userMutedMusic) return;
+    if (userMutedMusic || !musicPlaying) return;
     unlockAudioSync();
     if (audioCtx && audioCtx.state === "running") {
       scheduleMelodyNotes();
@@ -201,7 +227,6 @@
     unlockAudioSync();
     if (!audioCtx || audioCtx.state !== "running") return;
 
-    if (musicPlaying) return;
     musicPlaying = true;
     $("musicBtn").classList.add("active-mode");
     scheduleMelodyNotes();
@@ -219,20 +244,25 @@
       clearInterval(musicLoopTimer);
       musicLoopTimer = null;
     }
+    stopAllScheduledNotes();
   }
 
-  // 1) Thử phát ngay khi mở web (ăn luôn nếu trình duyệt cho phép autoplay)
+  // Thử phát ngay khi mở web
   startMusicLoop();
 
-  // 2) Nếu bị iOS/Android chặn autoplay, tự mở khóa & phát ngay cú chạm đầu tiên ở bất kỳ đâu
+  // Mở khóa 1 lần duy nhất ở cú chạm đầu tiên (gỡ listener ngay lập tức để không gọi đè)
+  function removeGestureListeners() {
+    document.removeEventListener("touchstart", onFirstUserInteraction, true);
+    document.removeEventListener("pointerdown", onFirstUserInteraction, true);
+    document.removeEventListener("click", onFirstUserInteraction, true);
+  }
+
   function onFirstUserInteraction() {
+    removeGestureListeners();
     if (userMutedMusic) return;
     unlockAudioSync();
     if (audioCtx && audioCtx.state === "running") {
       if (!musicPlaying) startMusicLoop();
-      document.removeEventListener("touchstart", onFirstUserInteraction, true);
-      document.removeEventListener("pointerdown", onFirstUserInteraction, true);
-      document.removeEventListener("click", onFirstUserInteraction, true);
     } else if (audioCtx) {
       audioCtx.resume().then(() => {
         if (!userMutedMusic && !musicPlaying && audioCtx.state === "running") {
@@ -253,6 +283,7 @@
 
   $("musicBtn").onclick = (e) => {
     e.stopPropagation();
+    removeGestureListeners();
     if (musicPlaying) {
       userMutedMusic = true;
       stopMusicLoop();
@@ -350,20 +381,7 @@
     }
   }
 
-  // ================= 3. ĐỒNG HỒ ĐẾM THỜI GIAN BÊN NHAU THỰC TẾ =================
-  const startMs = new Date(cfg.startDate).getTime();
-  function updateLoveClock() {
-    const diff = Math.max(0, Date.now() - startMs);
-    const days = Math.floor(diff / 86400000);
-    const hrs = Math.floor((diff % 86400000) / 3600000);
-    const mins = Math.floor((diff % 3600000) / 60000);
-    const secs = Math.floor((diff % 60000) / 1000);
-    $("liveTimer").textContent = `♥ ${days} ngày ${String(hrs).padStart(2, "0")} giờ ${String(mins).padStart(2, "0")} phút ${String(secs).padStart(2, "0")} giây ♥`;
-  }
-  updateLoveClock();
-  setInterval(updateLoveClock, 1000);
-
-  // ================= 4. THỔI NẾN MÀN 1 -> HIỆN BÁNH =================
+  // ================= 3. THỔI NẾN MÀN 1 -> HIỆN BÁNH =================
   let candleBlown = false;
   let micStream = null;
   let micActx = null;
@@ -391,8 +409,7 @@
     }
 
     if (!userMutedMusic) {
-      startMusicLoop();
-      // Khôi phục lại luồng phát âm thanh trên iPhone sau khi vừa tắt micro
+      if (!musicPlaying) startMusicLoop();
       setTimeout(() => {
         if (!userMutedMusic) {
           unlockAudioSync();
@@ -420,7 +437,6 @@
   };
 
   $("enableMicBtn").onclick = async () => {
-    // Mở khóa sẵn nhạc nền trước khi iOS bật chế độ ghi âm micro
     unlockAudioSync();
     if (!userMutedMusic && !musicPlaying) startMusicLoop();
 
@@ -457,7 +473,7 @@
     }
   };
 
-  // ================= 5. BÁNH KEM 3D XOAY 360° + CHIẾU PHIM (TỐI ƯU GPU MOBILE) =================
+  // ================= 4. BÁNH KEM 3D XOAY 360° + CHIẾU PHIM (TỐI ƯU GPU MOBILE) =================
   const ringsConfig = [
     { el: $("ring1"), photos: cfg.photos.slice(0, 6), radius: 105 },
     { el: $("ring2"), photos: cfg.photos.slice(6, 16), radius: 144 },
@@ -495,7 +511,6 @@
   let cakeCut = false;
 
   function update3DCake() {
-    // Chỉ tính toán 3D khi màn bánh đang hiện và không bị che bởi modal
     if (!document.hidden && !$("cakeStage").classList.contains("hidden") && !isAnyModalOpen()) {
       if (targetRotY !== null) {
         const diff = targetRotY - rotY;
@@ -570,7 +585,7 @@
   scene.ontouchmove = (e) => moveCakeRotate(e.touches[0].clientX);
   scene.ontouchend = endCakeRotate;
 
-  // ================= 6. KÉO THẢ DĨA CẮT BÁNH TRỰC TIẾP -> MỞ LỜI CHÚC =================
+  // ================= 5. KÉO THẢ DĨA CẮT BÁNH TRỰC TIẾP -> MỞ LỜI CHÚC =================
   const cutter = $("cakeCutter");
   const cakeAssembly = $("cakeAssembly");
   let draggingCutter = false;
@@ -658,26 +673,4 @@
   }, { passive: true });
   addEventListener("touchend", onCutterUp);
 
-  // ================= 7. MODAL ẢNH & LỜI CHÚC / THƯ TAY =================
-  let curPhoto = 0;
-  const total = cfg.photos.length;
-  function openPhoto(idx) {
-    curPhoto = (idx + total) % total;
-    const p = cfg.photos[curPhoto];
-    $("modalBadge").textContent = `KỶ NIỆM ${String(p.id).padStart(2, "0")} / ${total}`;
-    $("modalImg").src = p.src;
-    $("modalCap").textContent = p.caption;
-    $("photoModal").classList.add("open");
-  }
-  $("prevPhotoBtn").onclick = () => openPhoto(curPhoto - 1);
-  $("nextPhotoBtn").onclick = () => openPhoto(curPhoto + 1);
-  $("openLetterBtn").onclick = () => $("letterModal").classList.add("open");
-
-  document.querySelectorAll("[data-close]").forEach((el) => {
-    el.onclick = () => {
-      const targetId = el.dataset.close;
-      if (targetId === "letterModal") stopVoiceIfPlaying();
-      $(targetId).classList.remove("open");
-    };
-  });
-})();
+  // ================= 6. MODAL Ả
