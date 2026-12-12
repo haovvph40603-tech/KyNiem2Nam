@@ -412,3 +412,30 @@ body.romantic-lit {
   background: rgba(255,255,255,0.06); border-radius: 14px; padding: 14px; margin-bottom: 16px;
   max-height: 40dvh; overflow-y: auto;
 }
+/* === TỐI ƯU KÍCH THƯỚC BÁNH + HẠ THẤP KHUNG 730 NGÀY + CHỐNG NHÁY 3D === */
+#scene3d {
+  zoom: 1.09;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+#ring1,
+#ring2,
+#ring3 {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.cake-photo-3d {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease !important;
+  will-change: transform, opacity;
+}
+
+#liveTimer {
+  margin-top: 22px !important;
+}
