@@ -414,7 +414,7 @@ body.romantic-lit {
 }
 /* === TỐI ƯU KÍCH THƯỚC BÁNH + THU GỌN KHUNG 730 NGÀY + CHỐNG NHÁY 3D === */
 #scene3d {
-  zoom: 1.08;
+  zoom: 1.06;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
 }
@@ -436,16 +436,29 @@ body.romantic-lit {
   will-change: transform, opacity;
 }
 
-#liveTimer {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
+/* Thu gọn khung viền vàng bên ngoài chữ 730 ngày */
+.cake-plate,
+div:has(> #liveTimer) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   width: fit-content !important;
   min-width: unset !important;
   max-width: max-content !important;
-  margin: 22px auto 0 !important;
-  padding: 6px 20px !important;
-  font-size: 0.85rem !important;
-  letter-spacing: 0.4px;
+  height: auto !important;
+  min-height: unset !important;
+  margin: 14px auto 0 !important;
+  padding: 6px 22px !important;
+  border-radius: 999px !important;
 }
+
+/* Xóa margin/padding thừa của chữ bên trong để không đẩy phình khung */
+#liveTimer {
+  display: inline-block !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 0.85rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
 }
