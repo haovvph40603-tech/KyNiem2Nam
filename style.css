@@ -106,9 +106,9 @@ body.romantic-lit {
 
 .mic-panel { min-height: 52px; display: flex; flex-direction: column; align-items: center; }
 .gold-btn {
-  padding: 13px 24px; border-radius: 999px; border: none;
+  padding: 13px 28px; border-radius: 999px; border: none;
   background: linear-gradient(135deg, #e08228, #ffd67c); color: #1d0f04;
-  font: 700 13.5px inherit; cursor: pointer; box-shadow: 0 8px 28px rgba(255, 214, 124, 0.35);
+  font: 700 14px inherit; cursor: pointer; box-shadow: 0 8px 28px rgba(255, 214, 124, 0.35);
 }
 .gold-btn.full { width: 100%; }
 .blow-gauge { width: 250px; }
@@ -137,6 +137,7 @@ body.romantic-lit {
   font-style: italic; transition: opacity 0.25s;
 }
 
+/* Sân khấu 3D */
 .scene-3d {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
   perspective: 1200px; overflow: hidden; cursor: grab; position: relative;
@@ -189,6 +190,7 @@ body.romantic-lit {
   pointer-events: none; white-space: nowrap;
 }
 
+/* Đỉnh bánh: Chữ đẩy cao lên trên + 6 cây nến cắm xuống mặt bánh */
 .cake-topper {
   display: flex; flex-direction: column; align-items: center;
   margin-bottom: -6px; z-index: 30; position: relative;
@@ -207,11 +209,14 @@ body.romantic-lit {
 }
 @keyframes pulseHeart { to { transform: scale(1.24); } }
 
+/* Hàng 6 cây nến lung linh cắm trên đỉnh tầng 1 */
 .mini-candles-row {
   display: flex; align-items: flex-end; justify-content: center; gap: 15px;
   position: relative; z-index: 25;
 }
-.mini-candle { display: flex; flex-direction: column; align-items: center; }
+.mini-candle {
+  display: flex; flex-direction: column; align-items: center;
+}
 .mini-candle:nth-child(1), .mini-candle:nth-child(6) { transform: translateY(4px); }
 .mini-candle:nth-child(2), .mini-candle:nth-child(5) { transform: translateY(1px); }
 
@@ -233,10 +238,17 @@ body.romantic-lit {
   width: 6px; height: 22px; border-radius: 2px 2px 1px 1px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
 }
-.c-pink .m-body { background: repeating-linear-gradient(-45deg, #fff5f8 0 3px, #ff8fab 3px 6px); }
-.c-rose .m-body { background: repeating-linear-gradient(-45deg, #fff0f5 0 3px, #f06595 3px 6px); }
-.c-gold .m-body { background: repeating-linear-gradient(-45deg, #fffaf0 0 3px, #f5b942 3px 6px); }
+.c-pink .m-body {
+  background: repeating-linear-gradient(-45deg, #fff5f8 0 3px, #ff8fab 3px 6px);
+}
+.c-rose .m-body {
+  background: repeating-linear-gradient(-45deg, #fff0f5 0 3px, #f06595 3px 6px);
+}
+.c-gold .m-body {
+  background: repeating-linear-gradient(-45deg, #fffaf0 0 3px, #f5b942 3px 6px);
+}
 
+/* Khối trụ bánh kem 3 tầng có mặt elip 3D thật */
 .tier-3d {
   position: relative; display: flex; align-items: center; justify-content: center;
   transform-style: preserve-3d;
@@ -283,6 +295,7 @@ body.romantic-lit {
   box-shadow: 0 2px 6px rgba(0,0,0,0.45); pointer-events: none;
 }
 
+/* Vòng ảnh 3D */
 .tier-ring {
   position: relative; width: 100%; height: 100%;
   transform-style: preserve-3d; display: flex; align-items: center; justify-content: center;
@@ -300,6 +313,7 @@ body.romantic-lit {
 }
 .cake-photo-3d img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; display: block; pointer-events: none; }
 
+/* Chân đế pha lê + Đồng hồ đếm thời gian thực */
 .crystal-pedestal {
   width: 374px; padding: 7px 14px; border-radius: 999px; margin-top: -2px;
   background: linear-gradient(90deg, rgba(255,214,124,0.22), rgba(255,255,255,0.28), rgba(255,214,124,0.22));
@@ -307,7 +321,9 @@ body.romantic-lit {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), 0 0 24px rgba(255, 214, 124, 0.22);
   text-align: center;
 }
-.live-timer { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; color: var(--gold); }
+.live-timer {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.6px; color: var(--gold);
+}
 
 /* Dock điều khiển */
 .cake-dock {
@@ -316,7 +332,7 @@ body.romantic-lit {
 }
 .dock-btn {
   background: rgba(24, 14, 34, 0.88); border: 1px solid var(--border); color: var(--cream);
-  padding: 10px 14px; border-radius: 999px; font: 700 12.5px inherit; cursor: pointer;
+  padding: 10px 15px; border-radius: 999px; font: 700 12.5px inherit; cursor: pointer;
   backdrop-filter: blur(8px); white-space: nowrap;
 }
 .dock-btn.primary {
@@ -350,7 +366,7 @@ body.romantic-lit {
 
 .letter-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; margin-bottom: 10px; }
 
-/* Khung phát giọng nói thật */
+/* Khung phát giọng nói thật của Hào */
 .voice-box {
   display: flex; align-items: center; gap: 11px;
   background: rgba(255, 214, 124, 0.1); border: 1px solid var(--border);
@@ -364,7 +380,10 @@ body.romantic-lit {
   box-shadow: 0 4px 14px rgba(255, 214, 124, 0.35);
 }
 .voice-meta { flex: 1; min-width: 0; }
-.voice-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.voice-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  margin-bottom: 6px;
+}
 .voice-label {
   font-size: 11.5px; font-weight: 700; color: var(--gold);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -393,42 +412,3 @@ body.romantic-lit {
   background: rgba(255,255,255,0.06); border-radius: 14px; padding: 14px; margin-bottom: 16px;
   max-height: 40dvh; overflow-y: auto;
 }
-
-/* ================= MÀN KẾT: BÓ HOA KỶ NIỆM ================= */
-.bouquet-title {
-  font-family: 'Cormorant Garamond', serif; font-style: italic;
-  font-size: 28px; color: #fff; margin-bottom: 6px;
-}
-.bouquet-stage {
-  position: relative; display: flex; align-items: center; justify-content: center;
-  margin: 4px auto 8px;
-}
-.bouquet-aura {
-  position: absolute; width: 230px; height: 230px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 143, 171, 0.34) 0%, rgba(255, 214, 124, 0.14) 50%, transparent 72%);
-  pointer-events: none; animation: haloPulse 2.6s infinite alternate ease-in-out;
-}
-.bouquet-svg {
-  width: 245px; height: 270px; position: relative; z-index: 2;
-  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.75));
-  transform-origin: bottom center;
-}
-.modal.open .bouquet-svg {
-  animation: bouquetBloom 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards, bouquetSway 3.6s 0.9s infinite ease-in-out;
-}
-@keyframes bouquetBloom {
-  0% { opacity: 0; transform: scale(0.45) translateY(30px) rotate(-6deg); }
-  100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
-}
-@keyframes bouquetSway {
-  0%, 100% { transform: rotate(-1.5deg); }
-  50% { transform: rotate(1.5deg); }
-}
-.bouquet-note {
-  font-size: 13.5px; line-height: 1.55; color: #ffe7ba;
-  margin-bottom: 16px; padding: 0 6px;
-}
-.bouquet-actions {
-  display: flex; justify-content: center; align-items: center; gap: 8px;
-}
-.bouquet-actions .gold-btn { flex: 1; }

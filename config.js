@@ -4,25 +4,17 @@ const CAKE_CONFIG = {
   cakeTitle: "Chúc Mừng 2 Năm Hào – Quyên",
 
   // ================== GHI ÂM GIỌNG NÓI CỦA MÀY ==================
+  // Ghi âm trên điện thoại rồi lưu thành file voice.mp3 bỏ vào thư mục audio/
+  // Nếu chưa có file ghi âm, đổi enabled thành false khung phát giọng nói sẽ tự ẩn.
   voiceMessage: {
     enabled: true,
     src: "./audio/voice.mp3",
-    label: "🎙️ Lời nhắn thoại Hào gửi Quyên"
+    label: "🎙️ Lời chúc Hào gửi Quyên"
   },
 
-  // ================== LỜI CHÚC TRONG THIỆP ==================
+  // ================== TỰ GHI LỜI CHÚC CỦA MÀY Ở ĐÂY ==================
   letterHeading: "Gửi Ánh Quyên,",
-  letterBody: `Alo Quyên à, vậy là hôm nay tròn 730 ngày tụi mình bên nhau rồi. Thoắt cái em cũng đã sang đó du học được 3 tháng rồi nhỉ.
-
-Năm nay hơi khác mọi năm một chút vì tụi mình đón kỷ niệm ở xa nhau, không ở ngay cạnh để cùng thổi nến được nên anh làm chiếc bánh nhỏ này gửi qua cho em. Cảm ơn em vì suốt 2 năm qua đã luôn ở bên, quan tâm và đồng hành cùng anh.
-
-Ở bên đó trời đang lạnh rồi, em nhớ mặc ấm, giữ gìn sức khỏe và học tập thật tốt nhé. Chúc hai đứa mình luôn bình an, thương nhau nhiều hơn và sẽ còn đón thật nhiều cái 14/12 cùng nhau về sau nữa.
-
-Anh yêu em. Nhớ em!`,
-
-  // ================== BÓ HOA KẾT MÀN ==================
-  bouquetTitle: "Tặng Cô Gái Của Anh",
-  bouquetNote: "Dù đang ở xa chưa tặng hoa tận tay cho em được, nhưng anh gửi bó hoa này kèm tất cả thương nhớ tới Ánh Quyên. Chúc em luôn rạng rỡ và bình an nhé! 💐",
+  letterBody: `[Alo ALo, À nhon em bé của anh, hôm nay là ngày thứ 730 chũng mình yêu nhau rồi, nhằng cái em đã sang sang du học được 3 tháng rùi, năm nay chúng ta có khác một chút đó là kỷ niệm yêu xa, hơi bùn một chút là khum thể cùng nhau đón ngày này cùng với nhau. nên anh làm chiếc bánh này làm kỷ niệm cho 2 đứa mình. Anh cảm ơn em vì 2 năm qua đã luôn ở bên anh, động viên anh, quan tâm anh, và đồng hành cùng anh. Chúc cho em mọi việc suôn sẻ, học hành thuận lợi, ở bên đó nhớ giữ gìn sức khỏe, trời lạnh rùi đó Em mặc ấm vào nha. Và Chúc hai đứa mình luôn bình an, thương nhau nhiều hơn và đón thật nhiều ngày 14/12 này mãi về sau nha. Anh yêu em. Nhớ Em!]`,
 
   // Bỏ 30 ảnh vào thư mục images/ đặt tên từ anh1.jpg đến anh30.jpg
   photos: Array.from({ length: 30 }, (_, i) => ({

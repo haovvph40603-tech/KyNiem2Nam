@@ -6,10 +6,8 @@
   $("cakeTitle").textContent = cfg.cakeTitle;
   $("letterHeading").textContent = cfg.letterHeading;
   $("letterBody").textContent = cfg.letterBody;
-  $("bouquetTitle").textContent = cfg.bouquetTitle || "Tặng Cô Gái Của Anh";
-  $("bouquetNote").textContent = cfg.bouquetNote || "Chúc mừng kỷ niệm 2 năm của tụi mình! 💐";
 
-  // ================= 1. BẦU TRỜI SAO + BOKEH + PHÁO GIẤY & CÁNH HOA + VỆT CẮT =================
+  // ================= 1. BẦU TRỜI SAO + BOKEH + PHÁO GIẤY + VỆT DĨA CẮT BÁNH =================
   const canvas = $("skyCanvas"), ctx = canvas.getContext("2d");
   let W = (canvas.width = innerWidth), H = (canvas.height = innerHeight);
   addEventListener("resize", () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; });
@@ -47,27 +45,7 @@
         rot: Math.random() * 6.28,
         vrot: (Math.random() - 0.5) * 0.2,
         c: colors[i % colors.length],
-        life: 1,
-        petal: false
-      });
-    }
-  }
-
-  function launchPetals(count = 65) {
-    const colors = ["#ff8fab", "#ffb3c6", "#ffd6e0", "#ffe5ec", "#ffd67c"];
-    for (let i = 0; i < count; i++) {
-      confetti.push({
-        x: Math.random() * W,
-        y: -20 - Math.random() * 140,
-        vx: (Math.random() - 0.5) * 2.4,
-        vy: 1.4 + Math.random() * 2.4,
-        w: 9 + Math.random() * 5,
-        h: 5 + Math.random() * 4,
-        rot: Math.random() * 6.28,
-        vrot: (Math.random() - 0.5) * 0.08,
-        c: colors[i % colors.length],
-        life: 1.5,
-        petal: true
+        life: 1
       });
     }
   }
@@ -95,27 +73,14 @@
     }
 
     confetti = confetti.filter((p) => {
-      if (p.petal) {
-        p.x += p.vx + Math.sin(p.rot * 2) * 0.6;
-        p.y += p.vy;
-        p.rot += p.vrot;
-        p.life -= 0.005;
-      } else {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.008;
-      }
-      if (p.life <= 0 || p.y > H + 30) return false;
+      p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.008;
+      if (p.life <= 0 || p.y > H + 20) return false;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
-      ctx.globalAlpha = Math.min(1, p.life);
+      ctx.globalAlpha = Math.min(1, p.life * 1.4);
       ctx.fillStyle = p.c;
-      if (p.petal) {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.w / 2, p.h / 2, 0, 0, 6.28);
-        ctx.fill();
-      } else {
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      }
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       ctx.restore();
       return true;
     });
@@ -197,6 +162,7 @@
 
   $("musicBtn").onclick = () => (musicPlaying ? stopMusicLoop() : startMusicLoop());
 
+  // Cấu hình phát giọng nói thật trong modal lời chúc
   const voiceBox = $("voiceBox");
   const voiceAudio = $("voiceAudio");
   const voicePlayBtn = $("voicePlayBtn");
@@ -434,11 +400,12 @@
       targetRotY = null;
       photoItems.forEach((it) => it.el.classList.remove("spotlight"));
       $("subtitleTicker").textContent = cakeCut
-        ? "Vuốt xoay 360° • Chạm ảnh để xem • Mở lời chúc hoặc bó hoa 💐"
+        ? "Vuốt xoay 360° • Chạm ảnh để xem • Bấm đọc lại lời chúc 💌"
         : "Vuốt xoay 360° • Chạm ảnh để xem • Kéo dĩa cắt bánh mở lời chúc 💌";
     }
   };
 
+  // Xoay bánh khi vuốt trên nền bánh
   const scene = $("scene3d");
   const startCakeRotate = (x) => { isDraggingCake = true; wasDragged = false; prevX = x; velocity = 0; };
   const moveCakeRotate = (x) => {
@@ -549,7 +516,7 @@
   }, { passive: true });
   addEventListener("touchend", onCutterUp);
 
-  // ================= 7. MODAL ẢNH, LỜI CHÚC & BÓ HOA KẾT MÀN =================
+  // ================= 7. MODAL ẢNH & LỜI CHÚC / THƯ TAY =================
   let curPhoto = 0;
   const total = cfg.photos.length;
   function openPhoto(idx) {
@@ -563,22 +530,6 @@
   $("prevPhotoBtn").onclick = () => openPhoto(curPhoto - 1);
   $("nextPhotoBtn").onclick = () => openPhoto(curPhoto + 1);
   $("openLetterBtn").onclick = () => $("letterModal").classList.add("open");
-
-  function openBouquetModal() {
-    stopVoiceIfPlaying();
-    $("letterModal").classList.remove("open");
-    $("openBouquetBtn").classList.remove("hidden");
-    $("bouquetModal").classList.add("open");
-    launchPetals(75);
-    $("subtitleTicker").textContent = "Chúc mừng 2 năm Hào & Quyên 💐";
-  }
-
-  $("claimBouquetBtn").onclick = openBouquetModal;
-  $("openBouquetBtn").onclick = openBouquetModal;
-  $("backToLetterBtn").onclick = () => {
-    $("bouquetModal").classList.remove("open");
-    $("letterModal").classList.add("open");
-  };
 
   document.querySelectorAll("[data-close]").forEach((el) => {
     el.onclick = () => {

@@ -52,6 +52,7 @@
     <!-- Sân khấu 3D Bánh Kem Khối Trụ -->
     <div class="scene-3d" id="scene3d">
       <div class="cake-assembly" id="cakeAssembly">
+        <!-- Đỉnh bánh: Chữ đẩy cao lên trên + 6 cây nến lung linh -->
         <div class="cake-topper">
           <div class="topper-text">Hào &amp; Quyên • 2 Years</div>
           <div class="topper-heart">♥</div>
@@ -143,8 +144,7 @@
     <!-- Thanh điều khiển gọn nhẹ -->
     <footer class="cake-dock">
       <button type="button" class="dock-btn" id="autoTourBtn">🎬 Chiếu phim</button>
-      <button type="button" class="dock-btn primary hidden" id="openLetterBtn">💌 Lời chúc</button>
-      <button type="button" class="dock-btn hidden" id="openBouquetBtn">💐 Bó hoa</button>
+      <button type="button" class="dock-btn primary hidden" id="openLetterBtn">💌 Đọc lại lời chúc</button>
       <button type="button" class="dock-btn" id="musicBtn" title="Bật/tắt hộp nhạc">🎵</button>
     </footer>
   </main>
@@ -172,6 +172,7 @@
       <div class="date-pill">GỬI ÁNH QUYÊN • 14/12/2026</div>
       <h3 class="letter-title" id="letterHeading"></h3>
 
+      <!-- Khung phát tin nhắn thoại giọng thật của mày -->
       <div class="voice-box" id="voiceBox">
         <button type="button" class="voice-play-btn" id="voicePlayBtn" aria-label="Phát lời nhắn thoại">▶</button>
         <div class="voice-meta">
@@ -189,143 +190,7 @@
       </div>
 
       <div class="letter-text" id="letterBody"></div>
-      <button type="button" class="gold-btn full" id="claimBouquetBtn">Nhận bó hoa kỷ niệm 2 năm 💐</button>
-    </div>
-  </div>
-
-  <!-- ================= MÀN KẾT: BÓ HOA KỶ NIỆM 2 NĂM ================= -->
-  <div class="modal" id="bouquetModal">
-    <div class="modal-mask" data-close="bouquetModal"></div>
-    <div class="modal-card bouquet-card">
-      <button type="button" class="close-x" data-close="bouquetModal">✕</button>
-      <div class="date-pill">MÓN QUÀ CUỐI • 14/12/2026</div>
-      <h3 class="bouquet-title" id="bouquetTitle"></h3>
-
-      <div class="bouquet-stage">
-        <div class="bouquet-aura"></div>
-        <!-- Bó hoa hồng phấn & baby trắng gói giấy lụa -->
-        <svg class="bouquet-svg" viewBox="0 0 280 310" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="wrapBack" x1="140" y1="40" x2="140" y2="275" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffe7ef" />
-              <stop offset="100%" stop-color="#e39bb1" />
-            </linearGradient>
-            <linearGradient id="wrapLeft" x1="40" y1="135" x2="145" y2="275" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fff4f7" />
-              <stop offset="100%" stop-color="#f2b5c7" />
-            </linearGradient>
-            <linearGradient id="wrapRight" x1="240" y1="135" x2="135" y2="275" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffe9f0" />
-              <stop offset="100%" stop-color="#df93aa" />
-            </linearGradient>
-            <radialGradient id="rosePink" cx="40%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#fff0f4" />
-              <stop offset="45%" stop-color="#ff8fab" />
-              <stop offset="100%" stop-color="#b83358" />
-            </radialGradient>
-            <radialGradient id="rosePeach" cx="40%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#fff8ee" />
-              <stop offset="50%" stop-color="#ffbe98" />
-              <stop offset="100%" stop-color="#c95d47" />
-            </radialGradient>
-            <linearGradient id="ribbonGold" x1="90" y1="215" x2="190" y2="275" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffe8a3" />
-              <stop offset="50%" stop-color="#ffd67c" />
-              <stop offset="100%" stop-color="#c98b2c" />
-            </linearGradient>
-          </defs>
-
-          <!-- Giấy gói lớp sau -->
-          <path d="M140 32 C178 32, 232 88, 242 142 L140 278 L38 142 C48 88, 102 32, 140 32 Z" fill="url(#wrapBack)" stroke="#ffd67c" stroke-width="1.2"/>
-          <path d="M140 44 C172 44, 216 92, 224 140 L140 264 L56 140 C64 92, 108 44, 140 44 Z" fill="#3a172b" fill-opacity="0.22"/>
-
-          <!-- Lá khuynh diệp xanh bạc điểm xung quanh -->
-          <g fill="#5b8c73" opacity="0.92">
-            <ellipse cx="74" cy="118" rx="18" ry="8" transform="rotate(-38 74 118)"/>
-            <ellipse cx="206" cy="118" rx="18" ry="8" transform="rotate(38 206 118)"/>
-            <ellipse cx="92" cy="84" rx="16" ry="7" transform="rotate(-55 92 84)"/>
-            <ellipse cx="188" cy="84" rx="16" ry="7" transform="rotate(55 188 84)"/>
-            <ellipse cx="140" cy="66" rx="15" ry="7" transform="rotate(-90 140 66)"/>
-            <ellipse cx="66" cy="152" rx="17" ry="7" transform="rotate(-18 66 152)"/>
-            <ellipse cx="214" cy="152" rx="17" ry="7" transform="rotate(18 214 152)"/>
-          </g>
-
-          <!-- Hoa baby trắng li ti -->
-          <g fill="#ffffff">
-            <circle cx="84" cy="102" r="3.2"/><circle cx="91" cy="96" r="2.5"/><circle cx="78" cy="109" r="2.4"/>
-            <circle cx="196" cy="102" r="3.2"/><circle cx="189" cy="96" r="2.5"/><circle cx="202" cy="109" r="2.4"/>
-            <circle cx="116" cy="76" r="3"/><circle cx="164" cy="76" r="3"/><circle cx="140" cy="82" r="2.8"/>
-            <circle cx="74" cy="138" r="3"/><circle cx="206" cy="138" r="3"/>
-          </g>
-
-          <!-- 9 Bông hoa hồng nở rộ xếp tầng -->
-          <!-- Hàng trên -->
-          <g transform="translate(112, 96)">
-            <circle r="21" fill="url(#rosePeach)"/>
-            <path d="M-11 -4 C-6 -13, 8 -13, 11 -3 C14 6, 4 13, -5 10 C-12 7, -11 -2, -3 -5 C3 -7, 7 -2, 4 3 C1 6, -4 4, -2 0" stroke="#fff7eb" stroke-opacity="0.7" stroke-width="1.6" fill="none"/>
-          </g>
-          <g transform="translate(168, 96)">
-            <circle r="21" fill="url(#rosePeach)"/>
-            <path d="M-11 -4 C-6 -13, 8 -13, 11 -3 C14 6, 4 13, -5 10 C-12 7, -11 -2, -3 -5 C3 -7, 7 -2, 4 3 C1 6, -4 4, -2 0" stroke="#fff7eb" stroke-opacity="0.7" stroke-width="1.6" fill="none"/>
-          </g>
-          <g transform="translate(140, 86)">
-            <circle r="23" fill="url(#rosePink)"/>
-            <path d="M-12 -5 C-7 -14, 9 -14, 12 -4 C15 7, 5 14, -6 11 C-13 8, -12 -2, -4 -6 C4 -8, 8 -2, 5 4 C1 7, -5 5, -2 0" stroke="#ffe5ec" stroke-opacity="0.75" stroke-width="1.7" fill="none"/>
-          </g>
-
-          <!-- Hàng giữa -->
-          <g transform="translate(88, 128)">
-            <circle r="22" fill="url(#rosePink)"/>
-            <path d="M-11 -4 C-6 -13, 8 -13, 11 -3 C14 6, 4 13, -5 10 C-12 7, -11 -2, -3 -5 C3 -7, 7 -2, 4 3" stroke="#ffe5ec" stroke-opacity="0.75" stroke-width="1.6" fill="none"/>
-          </g>
-          <g transform="translate(192, 128)">
-            <circle r="22" fill="url(#rosePink)"/>
-            <path d="M-11 -4 C-6 -13, 8 -13, 11 -3 C14 6, 4 13, -5 10 C-12 7, -11 -2, -3 -5 C3 -7, 7 -2, 4 3" stroke="#ffe5ec" stroke-opacity="0.75" stroke-width="1.6" fill="none"/>
-          </g>
-          <g transform="translate(140, 122)">
-            <circle r="26" fill="url(#rosePink)"/>
-            <path d="M-14 -5 C-8 -16, 10 -16, 14 -4 C17 8, 5 16, -7 12 C-15 9, -14 -3, -4 -7 C4 -9, 9 -2, 5 4 C1 8, -5 5, -2 0" stroke="#fff0f4" stroke-opacity="0.82" stroke-width="1.9" fill="none"/>
-          </g>
-
-          <!-- Hàng dưới -->
-          <g transform="translate(110, 154)">
-            <circle r="22" fill="url(#rosePeach)"/>
-            <path d="M-11 -4 C-6 -13, 8 -13, 11 -3 C14 6, 4 13, -5 10 C-12 7, -11 -2, -3 -5" stroke="#fff7eb" stroke-opacity="0.72" stroke-width="1.6" fill="none"/>
-          </g>
-          <g transform="translate(170, 154)">
-            <circle r="22" fill="url(#rosePeach)"/>
-            <path d="M-11 -4 C-6 -13, 8 -13, 11 -3 C14 6, 4 13, -5 10 C-12 7, -11 -2, -3 -5" stroke="#fff7eb" stroke-opacity="0.72" stroke-width="1.6" fill="none"/>
-          </g>
-          <g transform="translate(140, 162)">
-            <circle r="21" fill="url(#rosePink)"/>
-            <path d="M-10 -4 C-5 -12, 8 -12, 10 -3 C13 6, 4 12, -5 9" stroke="#ffe5ec" stroke-opacity="0.75" stroke-width="1.6" fill="none"/>
-          </g>
-
-          <!-- Giấy gói gấp chéo phía trước -->
-          <path d="M36 144 L148 214 L140 282 L64 218 Z" fill="url(#wrapLeft)" stroke="#ffd67c" stroke-width="1"/>
-          <path d="M244 144 L132 214 L140 282 L216 218 Z" fill="url(#wrapRight)" stroke="#ffd67c" stroke-width="1"/>
-
-          <!-- Nơ ruy băng vàng lụa -->
-          <path d="M140 220 C112 198, 92 216, 114 232 C125 239, 136 227, 140 220 Z" fill="url(#ribbonGold)"/>
-          <path d="M140 220 C168 198, 188 216, 166 232 C155 239, 144 227, 140 220 Z" fill="url(#ribbonGold)"/>
-          <path d="M137 224 L112 276 L124 272 L140 232 Z" fill="url(#ribbonGold)"/>
-          <path d="M143 224 L168 276 L156 272 L140 232 Z" fill="url(#ribbonGold)"/>
-          <circle cx="140" cy="222" r="7" fill="#fff3c4" stroke="#c98b2c" stroke-width="1.5"/>
-
-          <!-- Thiệp tag nhỏ treo trên bó hoa -->
-          <g transform="translate(178, 224) rotate(12)">
-            <rect x="0" y="0" width="66" height="30" rx="6" fill="#24112c" stroke="#ffd67c" stroke-width="1.2"/>
-            <text x="33" y="13" text-anchor="middle" fill="#ffd67c" font-size="7.5" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Hào ♥ Quyên</text>
-            <text x="33" y="23" text-anchor="middle" fill="#fff6ec" font-size="7" font-family="Plus Jakarta Sans, sans-serif">730 Ngày</text>
-          </g>
-        </svg>
-      </div>
-
-      <p class="bouquet-note" id="bouquetNote"></p>
-      <div class="bouquet-actions">
-        <button type="button" class="dock-btn" id="backToLetterBtn">💌 Đọc lại thư</button>
-        <button type="button" class="gold-btn" data-close="bouquetModal">Quay lại chiếc bánh 🎂</button>
-      </div>
+      <button type="button" class="gold-btn full" data-close="letterModal">Quay lại chiếc bánh 🎂</button>
     </div>
   </div>
 
