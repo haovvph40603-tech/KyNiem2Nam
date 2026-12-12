@@ -125,13 +125,14 @@
   }
   renderSky();
 
-  // ================= 2. HỘP NHẠC NỀN (1 LUỒNG DUY NHẤT, KHÔNG BAO GIỜ ĐÈ NHAU) =================
+  // ================= 2. HỘP NHẠC NỀN (1 LUỒNG DUY NHẤT, KHÔNG ĐÈ NHẠU, TẮT KHI BẬT MIC) =================
   let audioCtx = null;
-  let musicLoopTimer = null;
   let musicPlaying = false;
   let userMutedMusic = false;
-  let activeNodes = [];
-  let lastMelodyStartAt = 0;
+  let isMicActive = false;
+  let playbackSessionId = 0;
+  let activeSessionGain = null;
+  let activeOscillators = [];
 
   const melody = [
     [392, 0.3], [392, 0.3], [440, 0.6], [392, 0.6], [523.25, 0.6], [493.88, 1.1],
@@ -140,15 +141,23 @@
     [698.46, 0.3], [698.46, 0.3], [659.25, 0.6], [523.25, 0.6], [587.33, 0.6], [523.25, 1.3]
   ];
 
-  function stopAllScheduledNotes() {
-    for (let i = 0; i < activeNodes.length; i++) {
+  function killCurrentAudioGraph() {
+    playbackSessionId++;
+    if (activeSessionGain) {
       try {
-        activeNodes[i].stop();
-        activeNodes[i].disconnect();
+        activeSessionGain.gain.value = 0;
+        activeSessionGain.disconnect();
+      } catch {}
+      activeSessionGain = null;
+    }
+    for (let i = 0; i < activeOscillators.length; i++) {
+      try {
+        activeOscillators[i].onended = null;
+        activeOscillators[i].stop();
+        activeOscillators[i].disconnect();
       } catch {}
     }
-    activeNodes = [];
-    lastMelodyStartAt = 0;
+    activeOscillators = [];
   }
 
   function unlockAudioSync() {
@@ -172,80 +181,98 @@
     }
   }
 
-  function scheduleMelodyNotes() {
-    if (!audioCtx || audioCtx.state !== "running" || !musicPlaying || userMutedMusic) return;
+  function playSingleMelodyCycle(sessionId) {
+    if (
+      sessionId !== playbackSessionId ||
+      !audioCtx ||
+      audioCtx.state !== "running" ||
+      !musicPlaying ||
+      userMutedMusic ||
+      isMicActive
+    ) {
+      return;
+    }
 
-    const nowMs = Date.now();
-    if (nowMs - lastMelodyStartAt < 9500) return;
+    // Dọn node cũ trước khi tạo vòng mới
+    if (activeSessionGain) {
+      try {
+        activeSessionGain.gain.value = 0;
+        activeSessionGain.disconnect();
+      } catch {}
+    }
+    activeOscillators = [];
 
-    stopAllScheduledNotes();
-    lastMelodyStartAt = nowMs;
+    const sessionGain = audioCtx.createGain();
+    sessionGain.gain.setValueAtTime(1, audioCtx.currentTime);
+    sessionGain.connect(audioCtx.destination);
+    activeSessionGain = sessionGain;
 
-    let t = audioCtx.currentTime + 0.05;
+    let t = audioCtx.currentTime + 0.06;
+    let lastOsc = null;
+
     melody.forEach(([freq, dur]) => {
       const osc = audioCtx.createOscillator();
       const overtone = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const noteGain = audioCtx.createGain();
+
       osc.type = "sine";
       overtone.type = "triangle";
       osc.frequency.setValueAtTime(freq, t);
       overtone.frequency.setValueAtTime(freq * 2, t);
 
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(0.11, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.35);
+      noteGain.gain.setValueAtTime(0.001, t);
+      noteGain.gain.linearRampToValueAtTime(0.11, t + 0.02);
+      noteGain.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.35);
 
-      osc.connect(gain);
-      overtone.connect(gain);
-      gain.connect(audioCtx.destination);
+      osc.connect(noteGain);
+      overtone.connect(noteGain);
+      noteGain.connect(sessionGain);
 
       osc.start(t);
       overtone.start(t);
       osc.stop(t + dur + 0.4);
       overtone.stop(t + dur + 0.4);
 
-      activeNodes.push(osc, overtone);
+      activeOscillators.push(osc, overtone);
+      lastOsc = osc;
       t += dur * 0.78;
     });
-  }
 
-  function playMusicBoxOnce() {
-    if (userMutedMusic || !musicPlaying) return;
-    unlockAudioSync();
-    if (audioCtx && audioCtx.state === "running") {
-      scheduleMelodyNotes();
-    } else if (audioCtx) {
-      audioCtx.resume().then(() => {
-        if (audioCtx.state === "running") scheduleMelodyNotes();
-      }).catch(() => {});
+    // Chỉ phát vòng kế tiếp khi nốt cuối cùng của vòng hiện tại kết thúc hẳn
+    if (lastOsc) {
+      lastOsc.onended = () => {
+        if (
+          sessionId === playbackSessionId &&
+          musicPlaying &&
+          !userMutedMusic &&
+          !isMicActive
+        ) {
+          setTimeout(() => {
+            playSingleMelodyCycle(sessionId);
+          }, 350);
+        }
+      };
     }
   }
 
   function startMusicLoop() {
-    if (userMutedMusic) return;
+    if (userMutedMusic || isMicActive) return;
     unlockAudioSync();
     if (!audioCtx || audioCtx.state !== "running") return;
 
+    killCurrentAudioGraph();
     musicPlaying = true;
     $("musicBtn").classList.add("active-mode");
-    scheduleMelodyNotes();
-
-    if (musicLoopTimer) clearInterval(musicLoopTimer);
-    musicLoopTimer = setInterval(() => {
-      if (musicPlaying && !userMutedMusic) playMusicBoxOnce();
-    }, 11500);
+    playSingleMelodyCycle(playbackSessionId);
   }
 
   function stopMusicLoop() {
     musicPlaying = false;
     $("musicBtn").classList.remove("active-mode");
-    if (musicLoopTimer) {
-      clearInterval(musicLoopTimer);
-      musicLoopTimer = null;
-    }
-    stopAllScheduledNotes();
+    killCurrentAudioGraph();
   }
 
+  // Thử phát ngay khi mở web (nếu trình duyệt cho phép)
   startMusicLoop();
 
   function removeGestureListeners() {
@@ -254,15 +281,20 @@
     document.removeEventListener("click", onFirstUserInteraction, true);
   }
 
-  function onFirstUserInteraction() {
+  function onFirstUserInteraction(e) {
     removeGestureListeners();
-    if (userMutedMusic) return;
+    // Nếu người dùng bấm thẳng nút bật mic thì không phát nhạc nền để tránh dội mic
+    if (e && e.target && e.target.closest && e.target.closest("#enableMicBtn")) {
+      return;
+    }
+    if (userMutedMusic || isMicActive) return;
+
     unlockAudioSync();
     if (audioCtx && audioCtx.state === "running") {
       if (!musicPlaying) startMusicLoop();
     } else if (audioCtx) {
       audioCtx.resume().then(() => {
-        if (!userMutedMusic && !musicPlaying && audioCtx.state === "running") {
+        if (!userMutedMusic && !isMicActive && !musicPlaying && audioCtx.state === "running") {
           startMusicLoop();
         }
       }).catch(() => {});
@@ -273,7 +305,7 @@
   document.addEventListener("click", onFirstUserInteraction, true);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && musicPlaying && !userMutedMusic) {
+    if (!document.hidden && musicPlaying && !userMutedMusic && !isMicActive) {
       unlockAudioSync();
     }
   });
@@ -286,6 +318,7 @@
       stopMusicLoop();
     } else {
       userMutedMusic = false;
+      isMicActive = false;
       unlockAudioSync();
       if (audioCtx && audioCtx.state === "running") {
         startMusicLoop();
@@ -383,6 +416,18 @@
   let micStream = null;
   let micActx = null;
 
+  function cleanupMic() {
+    isMicActive = false;
+    if (micStream) {
+      micStream.getTracks().forEach((t) => t.stop());
+      micStream = null;
+    }
+    if (micActx && micActx.state !== "closed") {
+      micActx.close().catch(() => {});
+      micActx = null;
+    }
+  }
+
   function triggerCandleOut() {
     if (candleBlown) return;
     candleBlown = true;
@@ -396,23 +441,20 @@
     $("micPanel").classList.add("hidden");
     $("introSub").textContent = "Đang mở món quà kỷ niệm 2 năm của tụi mình... ✨";
 
-    if (micStream) {
-      micStream.getTracks().forEach((t) => t.stop());
-      micStream = null;
-    }
-    if (micActx && micActx.state !== "closed") {
-      micActx.close().catch(() => {});
-      micActx = null;
-    }
+    cleanupMic();
 
+    // Đợi 260ms để iOS chuyển luồng từ Micro sang Loa ngoài rồi mới phát nhạc nền
     if (!userMutedMusic) {
-      if (!musicPlaying) startMusicLoop();
       setTimeout(() => {
         if (!userMutedMusic) {
           unlockAudioSync();
-          if (!musicPlaying) startMusicLoop();
+          if (audioCtx && audioCtx.state === "running") {
+            startMusicLoop();
+          } else if (audioCtx) {
+            audioCtx.resume().then(() => startMusicLoop()).catch(() => {});
+          }
         }
-      }, 360);
+      }, 260);
     }
 
     setTimeout(() => {
@@ -429,13 +471,17 @@
   }
 
   $("soloCandle").onclick = () => {
+    removeGestureListeners();
     unlockAudioSync();
     triggerCandleOut();
   };
 
   $("enableMicBtn").onclick = async () => {
+    removeGestureListeners();
+    // Mở khóa sẵn audioCtx ở trạng thái im lặng, đồng thời dừng hẳn nhạc nền để không dội vào mic
     unlockAudioSync();
-    if (!userMutedMusic && !musicPlaying) startMusicLoop();
+    isMicActive = true;
+    stopMusicLoop();
 
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -450,23 +496,47 @@
       $("blowGauge").classList.remove("hidden");
 
       let power = 0;
+      let noiseSum = 0;
+      let noiseSamples = 0;
+      const micStartAt = performance.now();
+
       const listenBlow = () => {
         if (candleBlown) return;
         analyser.getByteFrequencyData(data);
-        let low = 0;
-        for (let i = 0; i < 16; i++) low += data[i];
-        const avg = low / 16;
 
-        if (avg > 122) power = Math.min(100, power + 6.5);
-        else power = Math.max(0, power - 2.5);
+        let low = 0;
+        for (let i = 1; i < 16; i++) low += data[i];
+        const avg = low / 15;
+
+        // 450ms đầu: bỏ qua tiếng chạm màn hình & đo độ ồn nền xung quanh
+        if (performance.now() - micStartAt < 450) {
+          noiseSum += avg;
+          noiseSamples++;
+          requestAnimationFrame(listenBlow);
+          return;
+        }
+
+        const noiseFloor = noiseSamples > 0 ? noiseSum / noiseSamples : 95;
+        const blowThreshold = Math.max(132, noiseFloor + 26);
+
+        if (avg > blowThreshold) {
+          power = Math.min(100, power + 4.8);
+        } else {
+          power = Math.max(0, power - 3.0);
+        }
 
         $("gaugeFill").style.width = `${power}%`;
-        if (power >= 95) triggerCandleOut();
-        else requestAnimationFrame(listenBlow);
+        if (power >= 95) {
+          triggerCandleOut();
+        } else {
+          requestAnimationFrame(listenBlow);
+        }
       };
       listenBlow();
     } catch {
+      cleanupMic();
       $("introSub").textContent = "Chưa bật mic — chạm thẳng vào ngọn nến để thổi nhé 🕯️";
+      if (!userMutedMusic) startMusicLoop();
     }
   };
 
@@ -522,9 +592,8 @@
         const item = photoItems[i];
         const deg = item.baseAngle + rotY;
         const rad = (deg * Math.PI) / 180;
-        const zNorm = Math.cos(rad); // 1 = chính diện, 0 = mép bánh, -1 = mặt sau
+        const zNorm = Math.cos(rad);
 
-        // Ẩn hẳn ảnh khi ra sau lưng bánh để không đè lớp gây nhấp nháy giữa các tầng
         if (zNorm <= -0.08) {
           if (item.visible) {
             item.el.style.opacity = "0";
@@ -539,7 +608,6 @@
           item.visible = true;
         }
 
-        // Mờ dần mượt mà ở 2 mép trái/phải của bánh
         const edgeAlpha = zNorm < 0.24 ? Math.max(0, (zNorm + 0.08) / 0.32) : 1;
         item.el.style.opacity = edgeAlpha.toFixed(2);
         item.el.style.transform = `rotateY(${deg.toFixed(2)}deg) translate3d(0, 0, ${item.radius}px)`;
