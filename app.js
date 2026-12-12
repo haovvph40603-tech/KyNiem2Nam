@@ -8,7 +8,7 @@
   $("letterHeading").textContent = cfg.letterHeading;
   $("letterBody").textContent = cfg.letterBody;
 
-  // Hiển thị cố định 730 ngày, bỏ đếm giờ phút giây
+  // Hiển thị cố định 730 ngày
   const liveTimerEl = $("liveTimer");
   if (liveTimerEl) liveTimerEl.textContent = "♥ 730 ngày ♥";
 
@@ -470,7 +470,7 @@
     }
   };
 
-  // ================= 4. BÁNH KEM 3D XOAY 360° + CHIẾU PHIM (TỐI ƯU GPU MOBILE) =================
+  // ================= 4. BÁNH KEM 3D XOAY 360° + CHIẾU PHIM (CHỐNG NHÁY + MƯỢT 60FPS) =================
   const ringsConfig = [
     { el: $("ring1"), photos: cfg.photos.slice(0, 6), radius: 105 },
     { el: $("ring2"), photos: cfg.photos.slice(6, 16), radius: 144 },
@@ -491,7 +491,7 @@
         openPhoto(p.id - 1);
       };
       ring.el.appendChild(card);
-      photoItems.push({ el: card, baseAngle, radius: ring.radius, photo: p });
+      photoItems.push({ el: card, baseAngle, radius: ring.radius, photo: p, visible: true });
     });
   });
 
@@ -520,8 +520,29 @@
 
       for (let i = 0; i < photoItems.length; i++) {
         const item = photoItems[i];
-        const deg = (item.baseAngle + rotY).toFixed(2);
-        item.el.style.transform = `rotateY(${deg}deg) translate3d(0, 0, ${item.radius}px)`;
+        const deg = item.baseAngle + rotY;
+        const rad = (deg * Math.PI) / 180;
+        const zNorm = Math.cos(rad); // 1 = chính diện, 0 = mép bánh, -1 = mặt sau
+
+        // Ẩn hẳn ảnh khi ra sau lưng bánh để không đè lớp gây nhấp nháy giữa các tầng
+        if (zNorm <= -0.08) {
+          if (item.visible) {
+            item.el.style.opacity = "0";
+            item.el.style.pointerEvents = "none";
+            item.visible = false;
+          }
+          continue;
+        }
+
+        if (!item.visible) {
+          item.el.style.pointerEvents = "auto";
+          item.visible = true;
+        }
+
+        // Mờ dần mượt mà ở 2 mép trái/phải của bánh
+        const edgeAlpha = zNorm < 0.24 ? Math.max(0, (zNorm + 0.08) / 0.32) : 1;
+        item.el.style.opacity = edgeAlpha.toFixed(2);
+        item.el.style.transform = `rotateY(${deg.toFixed(2)}deg) translate3d(0, 0, ${item.radius}px)`;
       }
     }
 
