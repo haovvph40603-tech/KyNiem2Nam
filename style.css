@@ -89,11 +89,9 @@ html, body {
 
 .badge-sub {
   display: block;
-  font-size: 0.7rem;
-  color: rgba(255, 246, 235, 0.78);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.66rem;
+  line-height: 1.25;
+  color: rgba(255, 246, 235, 0.82);
   margin-top: 2px;
 }
 
@@ -217,9 +215,10 @@ html, body {
   width: 220px;
   height: 210px;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  transform-style: preserve-3d;
   transform: translateZ(0);
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
